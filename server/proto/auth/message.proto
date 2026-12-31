@@ -47,3 +47,33 @@ message ChangePasswordRequest {
 message ChangePasswordResponse {
   bool ok = 1;
 }
+
+message AccountInfo {
+  string username = 1;
+  Role role = 2;
+  uint64 updated_at_unix = 3;
+}
+
+message ListAccountsRequest {}
+
+message ListAccountsResponse {
+  repeated AccountInfo accounts = 1;
+}
+
+message CreateAccountRequest {
+  string username = 1;
+  Role role = 2;
+  string password = 3;
+}
+
+message CreateAccountResponse {
+  bool ok = 1;
+}
+
+message DeleteAccountRequest {
+  string username = 1;
+}
+
+message DeleteAccountResponse {
+  bool ok = 1;
+}

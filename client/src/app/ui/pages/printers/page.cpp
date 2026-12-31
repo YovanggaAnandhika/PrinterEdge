@@ -20,31 +20,28 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
     auto* title = new QLabel(QStringLiteral("Printer"), topBar);
     title->setObjectName(QStringLiteral("PageTitle"));
     subLabel_ = new QLabel(QStringLiteral("Offline"), topBar);
-    subLabel_->setObjectName(QStringLiteral("PillMuted"));
+    subLabel_->setObjectName(QStringLiteral("CardMeta"));
     topLay->addWidget(title);
     topLay->addStretch();
     topLay->addWidget(subLabel_);
     root->addWidget(topBar);
 
-    auto* body = new QWidget(this);
-    auto* bodyLay = new QVBoxLayout(body);
-    bodyLay->setContentsMargins(28, 20, 28, 20);
-    bodyLay->setSpacing(12);
-
-    auto* scroll = new QScrollArea(body);
+    auto* scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
+    scroll->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border: none;"));
     auto* scrollContent = new QWidget(scroll);
-    scrollContent->setObjectName(QStringLiteral("ScrollContent"));
+    scrollContent->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     cardsLayout_ = new QVBoxLayout(scrollContent);
     cardsLayout_->setContentsMargins(0, 0, 0, 0);
-    cardsLayout_->setSpacing(12);
+    cardsLayout_->setSpacing(0);
     scroll->setWidget(scrollContent);
 
-    bodyLay->addWidget(scroll, 1);
+    root->addWidget(scroll, 1);
 
-    feedbackLabel_ = new QLabel(body);
-    bodyLay->addWidget(feedbackLabel_);
-    root->addWidget(body, 1);
+    feedbackLabel_ = new QLabel(this);
+    feedbackLabel_->setContentsMargins(28, 10, 28, 10);
+    feedbackLabel_->setVisible(false);
+    root->addWidget(feedbackLabel_);
 
     rebuildCards();
 }
@@ -59,9 +56,10 @@ void PrintersPage::setPrinters(const QVector<printedge::services::printer::Print
 }
 
 void PrintersPage::setFeedback(const QString& message, bool isError) {
-    feedbackLabel_->setStyleSheet(isError ? QStringLiteral("color: #F87171; font-size: 12px;")
-                                          : QStringLiteral("color: #34D399; font-size: 12px;"));
+    feedbackLabel_->setStyleSheet(isError ? QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;")
+                                          : QStringLiteral("color: #047857; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
     feedbackLabel_->setText(message);
+    feedbackLabel_->setVisible(!message.isEmpty());
 }
 
 void PrintersPage::rebuildCards() {
@@ -72,67 +70,66 @@ void PrintersPage::rebuildCards() {
     }
 
     if (printers_.isEmpty()) {
-        auto* emptyCard = new QFrame(this);
-        emptyCard->setObjectName(QStringLiteral("Card"));
-        auto* lay = new QVBoxLayout(emptyCard);
-        lay->setContentsMargins(20, 24, 20, 24);
-        auto* msg = new QLabel(QStringLiteral("Tidak ada printer USB."), emptyCard);
+        auto* emptyRow = new QFrame(this);
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        auto* lay = new QVBoxLayout(emptyRow);
+        lay->setContentsMargins(28, 20, 28, 20);
+        auto* msg = new QLabel(QStringLiteral("Tidak ada printer USB."), emptyRow);
         msg->setObjectName(QStringLiteral("CardMeta"));
         lay->addWidget(msg);
-        cardsLayout_->addWidget(emptyCard);
+        cardsLayout_->addWidget(emptyRow);
         cardsLayout_->addStretch();
         return;
     }
 
     for (const auto& p : printers_) {
-        auto* card = new QFrame(this);
-        card->setObjectName(QStringLiteral("Card"));
-        auto* cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(18, 16, 18, 16);
-        cardLayout->setSpacing(12);
+        auto* rowFrame = new QFrame(this);
+        rowFrame->setObjectName(QStringLiteral("PrinterRow"));
+        rowFrame->setStyleSheet(QStringLiteral(
+            "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+            "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"));
 
-        // Top row: Name + Badges
-        auto* topRow = new QHBoxLayout();
+        auto* row = new QHBoxLayout(rowFrame);
+        row->setContentsMargins(28, 16, 28, 16);
+        row->setSpacing(14);
+
         auto* infoCol = new QVBoxLayout();
-        infoCol->setSpacing(3);
+        infoCol->setSpacing(2);
         const QString displayName = p.alias.isEmpty() ? p.product : p.alias;
-        auto* nameLbl = new QLabel(displayName, card);
+        auto* nameLbl = new QLabel(displayName, rowFrame);
         nameLbl->setObjectName(QStringLiteral("CardTitle"));
 
         const QString vidPid = QStringLiteral("%1:%2")
                                    .arg(p.vendorId, 4, 16, QChar('0'))
                                    .arg(p.productId, 4, 16, QChar('0'));
         auto* metaLbl = new QLabel(
-            QStringLiteral("%1 · VID:PID %2 · Bus %3").arg(p.manufacturer, vidPid, p.busId), card);
+            QStringLiteral("%1 · %2 · %3").arg(p.manufacturer, vidPid, p.busId), rowFrame);
         metaLbl->setObjectName(QStringLiteral("CardMeta"));
         infoCol->addWidget(nameLbl);
         infoCol->addWidget(metaLbl);
 
-        auto* modePill = new QLabel(p.isVirtualUsb ? QStringLiteral("Virtual USB") : QStringLiteral("Network"), card);
-        modePill->setObjectName(QStringLiteral("PillBlue"));
+        const QString modeText = p.isVirtualUsb ? QStringLiteral("Virtual USB") : QStringLiteral("Network");
+        const QString stateText = p.locked ? QStringLiteral("Locked: %1").arg(p.lockedBy) : QStringLiteral("Tersedia");
+        auto* statusLbl = new QLabel(QStringLiteral("%1 · ● %2").arg(modeText, stateText), rowFrame);
+        statusLbl->setStyleSheet(
+            p.locked ? QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;")
+                     : QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
 
-        auto* statusPill = new QLabel(
-            p.locked ? QStringLiteral("Locked: %1").arg(p.lockedBy) : QStringLiteral("Tersedia"), card);
-        statusPill->setObjectName(p.locked ? QStringLiteral("PillAmber") : QStringLiteral("PillGreen"));
-
-        topRow->addLayout(infoCol);
-        topRow->addStretch();
-        topRow->addWidget(modePill);
-        topRow->addWidget(statusPill);
-        cardLayout->addLayout(topRow);
-
-        // Action row (icon-only)
-        auto* actionRow = new QHBoxLayout();
-        actionRow->setSpacing(8);
+        row->addLayout(infoCol);
+        row->addStretch();
+        row->addWidget(statusLbl);
 
         if (p.isVirtualUsb) {
-            auto* attachBtn = new QPushButton(card);
-            attachBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
+            auto* attachBtn = new QPushButton(rowFrame);
+            attachBtn->setFixedSize(34, 34);
+            attachBtn->setStyleSheet(QStringLiteral(
+                "QPushButton { background-color: #2563EB; border: none; border-radius: 8px; }"
+                "QPushButton:hover { background-color: #1D4ED8; }"));
             attachBtn->setIcon(theme::makeIcon(theme::IconKind::Usb, QColor(QStringLiteral("#FFFFFF"))));
             attachBtn->setIconSize(QSize(16, 16));
             attachBtn->setToolTip(QStringLiteral("Attach Virtual USB"));
 
-            auto* detachBtn = new QPushButton(card);
+            auto* detachBtn = new QPushButton(rowFrame);
             detachBtn->setObjectName(QStringLiteral("IconBtn"));
             detachBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
             detachBtn->setIconSize(QSize(16, 16));
@@ -140,19 +137,26 @@ void PrintersPage::rebuildCards() {
 
             connect(attachBtn, &QPushButton::clicked, this, [this, p]() { emit attachUsbRequested(p); });
             connect(detachBtn, &QPushButton::clicked, this, [this, p]() { emit detachUsbRequested(p); });
-            actionRow->addWidget(attachBtn);
-            actionRow->addWidget(detachBtn);
+            row->addWidget(attachBtn);
+            row->addWidget(detachBtn);
         }
 
-        auto* netBtn = new QPushButton(card);
-        netBtn->setObjectName(p.isVirtualUsb ? QStringLiteral("IconBtn") : QStringLiteral("IconPrimaryBtn"));
+        auto* netBtn = new QPushButton(rowFrame);
+        netBtn->setFixedSize(34, 34);
+        if (p.isVirtualUsb) {
+            netBtn->setObjectName(QStringLiteral("IconBtn"));
+        } else {
+            netBtn->setStyleSheet(QStringLiteral(
+                "QPushButton { background-color: #2563EB; border: none; border-radius: 8px; }"
+                "QPushButton:hover { background-color: #1D4ED8; }"));
+        }
         netBtn->setIcon(theme::makeIcon(
             theme::IconKind::Network,
             QColor(p.isVirtualUsb ? QStringLiteral("#475569") : QStringLiteral("#FFFFFF"))));
         netBtn->setIconSize(QSize(16, 16));
         netBtn->setToolTip(QStringLiteral("Add Network Printer"));
 
-        auto* testBtn = new QPushButton(card);
+        auto* testBtn = new QPushButton(rowFrame);
         testBtn->setObjectName(QStringLiteral("IconBtn"));
         testBtn->setIcon(theme::makeIcon(theme::IconKind::TestPrint));
         testBtn->setIconSize(QSize(16, 16));
@@ -161,12 +165,9 @@ void PrintersPage::rebuildCards() {
         connect(netBtn, &QPushButton::clicked, this, [this, p]() { emit addNetworkRequested(p); });
         connect(testBtn, &QPushButton::clicked, this, [this, p]() { emit testPrintRequested(p); });
 
-        actionRow->addWidget(netBtn);
-        actionRow->addWidget(testBtn);
-        actionRow->addStretch();
-        cardLayout->addLayout(actionRow);
-
-        cardsLayout_->addWidget(card);
+        row->addWidget(netBtn);
+        row->addWidget(testBtn);
+        cardsLayout_->addWidget(rowFrame);
     }
     cardsLayout_->addStretch();
 }

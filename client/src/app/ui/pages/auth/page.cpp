@@ -405,6 +405,10 @@ void AuthPage::rebuildServerCards() {
         auto* rowFrame = new QFrame(this);
         rowFrame->setObjectName(QStringLiteral("ServerRow"));
         rowFrame->setCursor(Qt::PointingHandCursor);
+        rowFrame->setProperty("host", srv.host);
+        rowFrame->setProperty("port", srv.port);
+        rowFrame->setProperty("endpoint", endpoint);
+        rowFrame->installEventFilter(this);
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#ServerRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
             "QFrame#ServerRow:hover { background-color: #F8FAFC; }"));
@@ -430,27 +434,10 @@ void AuthPage::rebuildServerCards() {
         onlineLbl->setStyleSheet(QStringLiteral(
             "color: #059669; font-size: 12px; font-weight: 600;"));
 
-        auto* connectBtn = new QPushButton(rowFrame);
-        connectBtn->setFixedSize(36, 36);
-        connectBtn->setStyleSheet(QStringLiteral(
-            "QPushButton { background-color: #2563EB; border: none; border-radius: 8px; }"
-            "QPushButton:hover { background-color: #1D4ED8; }"));
-        connectBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
-        connectBtn->setIconSize(QSize(16, 16));
-        connectBtn->setToolTip(QStringLiteral("Connect"));
-        connect(connectBtn, &QPushButton::clicked, this, [this, srv, endpoint]() {
-            selectedEndpoint_ = endpoint;
-            connectStatus_->setVisible(false);
-            QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
-            settings.setValue(QStringLiteral("lastTarget"), endpoint);
-            goToUsernameStep(srv.host, srv.port, endpoint);
-        });
-
         row->addWidget(iconLbl);
         row->addLayout(col);
         row->addStretch();
         row->addWidget(onlineLbl);
-        row->addWidget(connectBtn);
         cardsLayout_->addWidget(rowFrame);
     }
     cardsLayout_->addStretch();
@@ -529,6 +516,18 @@ void AuthPage::setSeederFeedback(const QString& message, bool isError) {
 }
 
 bool AuthPage::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::MouseButtonRelease &&
+        watched->objectName() == QStringLiteral("ServerRow")) {
+        const QString host = watched->property("host").toString();
+        const quint16 port = static_cast<quint16>(watched->property("port").toUInt());
+        const QString endpoint = watched->property("endpoint").toString();
+        selectedEndpoint_ = endpoint;
+        connectStatus_->setVisible(false);
+        QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+        settings.setValue(QStringLiteral("lastTarget"), endpoint);
+        goToUsernameStep(host, port, endpoint);
+        return true;
+    }
     if (event->type() == QEvent::KeyPress) {
         auto* ke = static_cast<QKeyEvent*>(event);
         for (int i = 0; i < pinBoxes_.size(); ++i) {

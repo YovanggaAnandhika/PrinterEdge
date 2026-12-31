@@ -2,8 +2,10 @@ use super::model::Role;
 use super::services::AuthServiceImpl;
 use crate::app::infra::transport::pb::auth::auth_service_server::AuthService;
 use crate::app::infra::transport::pb::auth::{
-    ChangePasswordRequest, ChangePasswordResponse, CheckUsernameRequest, CheckUsernameResponse,
-    LoginRequest, LoginResponse, Role as PbRole, VerifyRequest, VerifyResponse,
+    AccountInfo, ChangePasswordRequest, ChangePasswordResponse, CheckUsernameRequest,
+    CheckUsernameResponse, CreateAccountRequest, CreateAccountResponse, DeleteAccountRequest,
+    DeleteAccountResponse, ListAccountsRequest, ListAccountsResponse, LoginRequest, LoginResponse,
+    Role as PbRole, VerifyRequest, VerifyResponse,
 };
 use tonic::{Request, Response, Status};
 
@@ -61,17 +63,60 @@ impl AuthService for AuthGrpc {
         &self,
         req: Request<ChangePasswordRequest>,
     ) -> Result<Response<ChangePasswordResponse>, Status> {
+        let session = self.service.authorize(req.metadata(), Role::User).await?;
+        let body = req.into_inner();
+        self.service
+            .change_own_password(&session.username, &body.current_password, &body.new_password)
+            .await?;
+        Ok(Response::new(ChangePasswordResponse { ok: true }))
+    }
+
+    async fn list_accounts(
+        &self,
+        req: Request<ListAccountsRequest>,
+    ) -> Result<Response<ListAccountsResponse>, Status> {
+        self.service.authorize(req.metadata(), Role::Admin).await?;
+        let accounts = self
+            .service
+            .list_accounts()
+            .await
+            .into_iter()
+            .map(|a| AccountInfo {
+                username: a.username,
+                role: to_pb_role(a.role),
+                updated_at_unix: a.updated_at,
+            })
+            .collect();
+        Ok(Response::new(ListAccountsResponse { accounts }))
+    }
+
+    async fn create_account(
+        &self,
+        req: Request<CreateAccountRequest>,
+    ) -> Result<Response<CreateAccountResponse>, Status> {
         self.service.authorize(req.metadata(), Role::Admin).await?;
         let body = req.into_inner();
-        let role = if body.target_role == PbRole::Admin as i32 {
+        let role = if body.role == PbRole::Admin as i32 {
             Role::Admin
         } else {
             Role::User
         };
         self.service
-            .change_password(role, &body.current_password, &body.new_password)
+            .create_account(&body.username, role, &body.password)
             .await?;
-        Ok(Response::new(ChangePasswordResponse { ok: true }))
+        Ok(Response::new(CreateAccountResponse { ok: true }))
+    }
+
+    async fn delete_account(
+        &self,
+        req: Request<DeleteAccountRequest>,
+    ) -> Result<Response<DeleteAccountResponse>, Status> {
+        let session = self.service.authorize(req.metadata(), Role::Admin).await?;
+        let body = req.into_inner();
+        self.service
+            .delete_account(&session.username, &body.username)
+            .await?;
+        Ok(Response::new(DeleteAccountResponse { ok: true }))
     }
 }
 

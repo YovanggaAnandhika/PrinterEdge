@@ -15,7 +15,7 @@ Dokumen ini berisi seluruh aturan arsitektur, struktur folder, penamaan, dan alu
 2. **Wajib `mod.rs`**: Setiap folder modul di `server/src/` wajib memiliki `mod.rs`.
 3. **Nested Folder-in-Folder (Anti-Flat)**:
    - Jangan menaruh file langsung *flat* di `src/` atau `ui/pages/`.
-   - Semua kode aplikasi berada di bawah `src/app/` (`infra/`, `services/`, `seeders/`, `ui/pages/<halaman>/`, `ui/tray/`, `ui/theme/`).
+   - Semua kode aplikasi berada di bawah `src/app/` (`infra/`, `services/`, `seeders/`, `ui/pages/<halaman>/`, `ui/dialogs/<dialog>/`, `ui/tray/`, `ui/theme/`).
 4. **Dilarang Nama Teknologi sebagai Nama Folder/File**:
    - Jangan menamai folder atau file dengan `grpc` (misal `grpc/` atau `grpc.rs`).
    - Gunakan istilah arsitektural: `infra/transport/` (`mod.rs` / `channel.{hpp,cpp}`) dan `endpoints.rs`.
@@ -23,7 +23,7 @@ Dokumen ini berisi seluruh aturan arsitektur, struktur folder, penamaan, dan alu
    - Setiap tabel/domain memiliki modul tersendiri dengan file standar:
      - Server (Rust): `mod.rs`, `model.rs`, `repositories.rs`, `services.rs`, `endpoints.rs`
      - Client (C++): `model.hpp`, `repositories.{hpp,cpp}`, `services.{hpp,cpp}`
-6. **Lazy & Ringkas**: Pilih solusi paling sederhana yang langsung menyelesaikan masalah tanpa *over-engineering* atau duplikasi.
+6. **Lazy & Ringkas**: Pilih solusi paling sederhana yang langsung menyelesaikan masalah tanpa *over-engineering*, tanpa duplikasi, dan tanpa *hardcode* prefix IP manual.
 
 ---
 
@@ -37,19 +37,29 @@ Dokumen ini berisi seluruh aturan arsitektur, struktur folder, penamaan, dan alu
 
 ---
 
-## 4. Database SQLite (`server/` Only)
+## 4. Database SQLite (`server/` Only) & Virtual Printer
 - SQLite (`sqlx` + `SqlitePool`, WAL mode) **hanya ada di `server/`** (`printedge.db`). Client Qt6 tetap *stateless*.
 - **Migrations (`server/migrations/`)**: Mengikuti pola **`1 tabel = 2 file`** (`NNNN_nama.up.sql` dan `NNNN_nama.down.sql`).
 - **Startup Server (`main.rs`)**: `Connect -> Migrate -> Idempotent Seed (app/seeders/) -> Serve`.
+- **Autentikasi**: Tabel `accounts` memvalidasi **`username` + `PIN 6-digit`** (hashed `argon2`) melalui `AuthService::CheckUsername` lalu `AuthService::Login` (default: `user`/`123456`, `admin`/`000000`).
+- **Virtual PDF Printer Default**: Server menyediakan `virtual:pdf:001` (`PDF Printer`) yang menyimpan hasil cetak ke `server/pdfs/` (dikecualikan di `.gitignore` dan `.dockerignore`).
 
 ---
 
 ## 5. UI/UX Desktop Client (`client/`)
-- **Tema Putih Bersih**: Background `#F8FAFC`, sidebar & kartu `#FFFFFF`, border `#E2E8F0`, aksen `#2563EB` (`app/ui/theme/style.hpp`).
-- **Sidebar**: Ikon vektor (`app/ui/theme/icons.hpp`), subtitle singkat (`Print Server`), dan navigasi ke halaman terpisah (`scan/`, `printers/`, `config/`).
-- **Minimal & Tanpa Teks Bertele-tele**: Hindari teks instruksi panjang; tombol aksi memakai **icon-only** dengan tooltip.
-- **Edge-to-Edge Bottom Bar**: Bar aksi/status di bagian bawah memakai `QFrame#BottomBar` penuh dari tepi ke tepi.
-- **Lifecycle**: Menangani `SIGTERM`, `SIGINT`, dan `aboutToQuit` untuk *clean shutdown*.
+- **Tema Putih Bersih & Minimalis (No AI Slop)**: Background `#F8FAFC` / `#FFFFFF`, border `#E2E8F0`, aksen `#2563EB` (`app/ui/theme/style.hpp`).
+- **Edge-to-Edge & Tanpa Card Berlebihan**:
+  - Daftar server STB dan daftar printer memakai baris **full-width edge-to-edge** (`border-bottom: 1px solid #E2E8F0`), **tanpa membungkus setiap baris atau status (`Online`, `Network`, `Tersedia`) ke dalam kotak card/pill**.
+  - Baris server dapat diklik langsung tanpa tombol panah; mDNS deduplikasi otomatis per `name + port` dan hanya me-rebuild UI jika ada perubahan.
+  - Header halaman memakai `QFrame#TopBar` dan bar bawah memakai `QFrame#BottomBar` penuh dari tepi ke tepi.
+- **Alur Auth 3-Langkah (iOS-Style)**:
+  - **Step 0**: Daftar Server STB + tombol icon-only (`+` tambah manual, `Key` SeederDialog, `Refresh` pindai ulang).
+  - **Step 1 (Username)** & **Step 2 (PIN 6-digit)**: Canvas putih polos di tengah **tanpa kotak card pembungkus**.
+- **Sidebar**: Ikon vektor (`app/ui/theme/icons.hpp`), subtitle singkat (`Print Server`), serta **footer flat tanpa card/border** (avatar inisial, role, IP, dan tombol logout *icon-only*).
+- **Navigasi & Lifecycle**:
+  - Tombol aksi memakai **icon-only** dengan tooltip.
+  - Tombol **`Esc`** berfungsi sebagai **Back** di semua halaman (PIN → Username → Server List; Konfigurasi → Printer → Logout).
+  - Menangani `SIGTERM`, `SIGINT`, dan `aboutToQuit` untuk *clean shutdown*.
 
 ---
 

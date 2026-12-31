@@ -1,4 +1,4 @@
-use super::model::{Role, Session};
+use super::model::{AccountDto, Role, Session};
 use argon2::password_hash::rand_core::OsRng;
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
@@ -70,14 +70,10 @@ impl SessionRepository {
         })
     }
 
-    pub async fn update_password(&self, role: Role, current: &str, new_hash: String) -> Result<(), String> {
-        let role_key = match role {
-            Role::Admin => "admin",
-            Role::User => "user",
-        };
+    pub async fn update_own_password(&self, username: &str, current: &str, new_hash: String) -> Result<(), String> {
         let existing: Option<(String,)> =
-            sqlx::query_as("SELECT password_hash FROM accounts WHERE role = ?")
-                .bind(role_key)
+            sqlx::query_as("SELECT password_hash FROM accounts WHERE username = ?")
+                .bind(username.trim())
                 .fetch_optional(&self.pool)
                 .await
                 .map_err(|e| format!("db error: {e}"))?;
@@ -86,20 +82,64 @@ impl SessionRepository {
             return Err("account not found".to_string());
         };
         if !Self::verify_password(current, &hash) {
-            return Err("current password mismatch".to_string());
+            return Err("PIN saat ini salah".to_string());
         }
 
-        sqlx::query("UPDATE accounts SET password_hash = ?, updated_at = ? WHERE role = ?")
+        sqlx::query("UPDATE accounts SET password_hash = ?, updated_at = ? WHERE username = ?")
             .bind(new_hash)
             .bind(now_unix() as i64)
-            .bind(role_key)
+            .bind(username.trim())
             .execute(&self.pool)
             .await
             .map_err(|e| format!("db update error: {e}"))?;
         Ok(())
     }
 
-    pub async fn insert_session(&self, role: Role, client_name: String) -> (String, u64) {
+    pub async fn list_accounts(&self) -> Vec<AccountDto> {
+        let rows: Vec<(String, String, i64)> =
+            sqlx::query_as("SELECT username, role, updated_at FROM accounts ORDER BY username")
+                .fetch_all(&self.pool)
+                .await
+                .unwrap_or_default();
+
+        rows.into_iter()
+            .map(|(username, role, updated_at)| AccountDto {
+                username,
+                role: if role == "admin" { Role::Admin } else { Role::User },
+                updated_at: updated_at.max(0) as u64,
+            })
+            .collect()
+    }
+
+    pub async fn upsert_account(&self, username: &str, role: Role, hash: String) -> Result<(), String> {
+        let role_str = match role {
+            Role::Admin => "admin",
+            Role::User => "user",
+        };
+        sqlx::query(
+            "INSERT INTO accounts (username, role, password_hash, updated_at) VALUES (?, ?, ?, ?) \
+             ON CONFLICT(username) DO UPDATE SET role = excluded.role, password_hash = excluded.password_hash, updated_at = excluded.updated_at",
+        )
+        .bind(username.trim())
+        .bind(role_str)
+        .bind(hash)
+        .bind(now_unix() as i64)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("db error: {e}"))?;
+        Ok(())
+    }
+
+    pub async fn delete_account(&self, username: &str) -> Result<(), String> {
+        sqlx::query("DELETE FROM accounts WHERE username = ?")
+            .bind(username.trim())
+            .execute(&self.pool)
+            .await
+            .map_err(|e| format!("db error: {e}"))?;
+        Ok(())
+    }
+
+    pub async fn insert_session(&self, username: String, role: Role, client_name: String) -> (String, u64) {
         let mut bytes = [0u8; 24];
         rand::thread_rng().fill_bytes(&mut bytes);
         let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
@@ -107,6 +147,7 @@ impl SessionRepository {
         self.sessions.write().await.insert(
             token.clone(),
             Session {
+                username,
                 role,
                 client_name,
                 expires_at,
