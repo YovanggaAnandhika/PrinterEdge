@@ -85,15 +85,10 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     header->addWidget(scanBtn);
     cRoot->addWidget(topBar);
 
-    // Center Modern List
-    auto* centerWrap = new QWidget(connectStep);
-    auto* centerLay = new QHBoxLayout(centerWrap);
-    centerLay->setContentsMargins(28, 24, 28, 24);
-
-    auto* listContainer = new QWidget(centerWrap);
-    listContainer->setMaximumWidth(640);
+    // Full-Width Edge-to-Edge List
+    auto* listContainer = new QWidget(connectStep);
     auto* listLay = new QVBoxLayout(listContainer);
-    listLay->setContentsMargins(0, 0, 0, 0);
+    listLay->setContentsMargins(28, 20, 28, 20);
     listLay->setSpacing(12);
 
     auto* listHead = new QHBoxLayout();
@@ -120,10 +115,7 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     connectStatus_->setVisible(false);
     listLay->addWidget(connectStatus_);
 
-    centerLay->addStretch();
-    centerLay->addWidget(listContainer, 1);
-    centerLay->addStretch();
-    cRoot->addWidget(centerWrap, 1);
+    cRoot->addWidget(listContainer, 1);
 
     stepStack_->addWidget(connectStep);
 

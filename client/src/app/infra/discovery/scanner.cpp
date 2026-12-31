@@ -2,6 +2,7 @@
 
 #include <QDataStream>
 #include <QNetworkDatagram>
+#include <QNetworkInterface>
 #include <QtEndian>
 
 namespace printedge::core::scan {
@@ -22,13 +23,18 @@ void Scanner::start() {
     if (socket_->state() != QAbstractSocket::BoundState) {
         if (socket_->bind(QHostAddress::AnyIPv4, kMdnsPort,
                           QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
-            socket_->joinMulticastGroup(kMdnsAddr);
+            for (const auto& iface : QNetworkInterface::allInterfaces()) {
+                if (iface.flags().testFlag(QNetworkInterface::CanMulticast) &&
+                    iface.flags().testFlag(QNetworkInterface::IsUp)) {
+                    socket_->joinMulticastGroup(kMdnsAddr, iface);
+                }
+            }
         } else {
             socket_->bind(QHostAddress::AnyIPv4, 0);
         }
     }
     scanNow();
-    timer_->start(5000);
+    timer_->start(2500);
 }
 
 void Scanner::scanNow() {
@@ -54,7 +60,9 @@ QByteArray Scanner::buildPtrQuery(const QString& serviceName) {
         pkt.append(utf8);
     }
     pkt.append('\0');
-    out << quint16(12) << quint16(1);
+    QDataStream tail(&pkt, QIODevice::Append);
+    tail.setByteOrder(QDataStream::BigEndian);
+    tail << quint16(12) << quint16(0x8001); // PTR, IN + QU (unicast response)
     return pkt;
 }
 
