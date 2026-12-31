@@ -424,7 +424,9 @@ void AuthPage::rebuildServerCards() {
         row->setSpacing(14);
 
         auto* iconLbl = new QLabel(rowFrame);
-        iconLbl->setPixmap(theme::makeIcon(theme::IconKind::Scan, QColor(QStringLiteral("#2563EB"))).pixmap(22, 22));
+        iconLbl->setPixmap(theme::makeIcon(
+            theme::IconKind::Scan,
+            QColor(srv.online ? QStringLiteral("#2563EB") : QStringLiteral("#94A3B8"))).pixmap(22, 22));
 
         auto* col = new QVBoxLayout();
         col->setSpacing(2);
@@ -436,9 +438,11 @@ void AuthPage::rebuildServerCards() {
         col->addWidget(host);
 
         auto* onlineLbl = new QLabel(
-            QStringLiteral("● Online · %1 Printer").arg(srv.printerCount), rowFrame);
-        onlineLbl->setStyleSheet(QStringLiteral(
-            "color: #059669; font-size: 12px; font-weight: 600;"));
+            srv.online ? QStringLiteral("Online — %1 Printer").arg(srv.printerCount) : QStringLiteral("Offline"),
+            rowFrame);
+        onlineLbl->setStyleSheet(srv.online
+            ? QStringLiteral("background: transparent; border: none; color: #059669; font-size: 12px; font-weight: 600;")
+            : QStringLiteral("background: transparent; border: none; color: #DC2626; font-size: 12px; font-weight: 600;"));
 
         row->addWidget(iconLbl);
         row->addLayout(col);
