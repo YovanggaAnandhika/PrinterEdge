@@ -87,19 +87,23 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     cRoot->addWidget(topBar);
 
     auto* listContainer = new QWidget(connectStep);
+    listContainer->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     auto* listLay = new QVBoxLayout(listContainer);
-    listLay->setContentsMargins(28, 20, 28, 20);
-    listLay->setSpacing(12);
+    listLay->setContentsMargins(0, 0, 0, 0);
+    listLay->setSpacing(0);
 
-    auto* listHead = new QHBoxLayout();
-    auto* listTitle = new QLabel(QStringLiteral("Server Tersedia"), listContainer);
-    listTitle->setObjectName(QStringLiteral("CardTitle"));
-    countPill_ = new QLabel(QStringLiteral("0 Server"), listContainer);
-    countPill_->setObjectName(QStringLiteral("PillMuted"));
+    auto* listHeadWrap = new QFrame(listContainer);
+    listHeadWrap->setStyleSheet(QStringLiteral("background-color: #F8FAFC; border-bottom: 1px solid #E2E8F0;"));
+    auto* listHead = new QHBoxLayout(listHeadWrap);
+    listHead->setContentsMargins(28, 10, 28, 10);
+    auto* listTitle = new QLabel(QStringLiteral("Server Tersedia"), listHeadWrap);
+    listTitle->setObjectName(QStringLiteral("CardMeta"));
+    countPill_ = new QLabel(QStringLiteral("0 Server"), listHeadWrap);
+    countPill_->setObjectName(QStringLiteral("CardMeta"));
     listHead->addWidget(listTitle);
     listHead->addStretch();
     listHead->addWidget(countPill_);
-    listLay->addLayout(listHead);
+    listLay->addWidget(listHeadWrap);
 
     auto* scroll = new QScrollArea(listContainer);
     scroll->setWidgetResizable(true);
@@ -107,11 +111,12 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     scrollContent->setObjectName(QStringLiteral("ScrollContent"));
     cardsLayout_ = new QVBoxLayout(scrollContent);
     cardsLayout_->setContentsMargins(0, 0, 0, 0);
-    cardsLayout_->setSpacing(10);
+    cardsLayout_->setSpacing(0);
     scroll->setWidget(scrollContent);
     listLay->addWidget(scroll, 1);
 
     connectStatus_ = new QLabel(listContainer);
+    connectStatus_->setContentsMargins(28, 8, 28, 8);
     connectStatus_->setVisible(false);
     listLay->addWidget(connectStatus_);
     cRoot->addWidget(listContainer, 1);
@@ -156,7 +161,7 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     uTitle->setAlignment(Qt::AlignCenter);
     uTitle->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700; color: #0F172A;"));
 
-    auto* uSub = new QLabel(QStringLiteral("Masukkan username perangkat"), userStep);
+    auto* uSub = new QLabel(QStringLiteral("Masukkan username akun"), userStep);
     uSub->setAlignment(Qt::AlignCenter);
     uSub->setStyleSheet(QStringLiteral("font-size: 13px; color: #64748B;"));
 
@@ -164,7 +169,6 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     usernameEdit_->setFixedSize(300, 46);
     usernameEdit_->setAlignment(Qt::AlignCenter);
     usernameEdit_->setPlaceholderText(QStringLiteral("Username"));
-    usernameEdit_->setText(QHostInfo::localHostName());
     usernameEdit_->setStyleSheet(QStringLiteral(
         "QLineEdit { background-color: #F1F5F9; border: 1.5px solid #E2E8F0; border-radius: 14px; "
         "font-size: 15px; font-weight: 500; color: #0F172A; padding: 0 16px; }"
@@ -374,13 +378,13 @@ void AuthPage::rebuildServerCards() {
     }
 
     if (servers_.isEmpty()) {
-        auto* emptyCard = new QFrame(this);
-        emptyCard->setObjectName(QStringLiteral("Card"));
-        auto* lay = new QHBoxLayout(emptyCard);
-        lay->setContentsMargins(20, 20, 20, 20);
-        auto* empty = new QLabel(QStringLiteral("Memindai jaringan..."), emptyCard);
+        auto* emptyRow = new QFrame(this);
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        auto* lay = new QHBoxLayout(emptyRow);
+        lay->setContentsMargins(28, 18, 28, 18);
+        auto* empty = new QLabel(QStringLiteral("Memindai jaringan..."), emptyRow);
         empty->setObjectName(QStringLiteral("CardMeta"));
-        auto* addBtn = new QPushButton(emptyCard);
+        auto* addBtn = new QPushButton(emptyRow);
         addBtn->setObjectName(QStringLiteral("IconBtn"));
         addBtn->setIcon(theme::makeIcon(theme::IconKind::Plus));
         addBtn->setIconSize(QSize(16, 16));
@@ -388,7 +392,7 @@ void AuthPage::rebuildServerCards() {
         connect(addBtn, &QPushButton::clicked, this, &AuthPage::openManualAdd);
         lay->addWidget(empty, 1);
         lay->addWidget(addBtn);
-        cardsLayout_->addWidget(emptyCard);
+        cardsLayout_->addWidget(emptyRow);
         cardsLayout_->addStretch();
         return;
     }
@@ -396,29 +400,36 @@ void AuthPage::rebuildServerCards() {
     for (const auto& srv : servers_) {
         const QString endpoint = QStringLiteral("%1:%2").arg(srv.host).arg(srv.port);
 
-        auto* card = new QFrame(this);
-        card->setObjectName(QStringLiteral("Card"));
+        auto* rowFrame = new QFrame(this);
+        rowFrame->setStyleSheet(QStringLiteral(
+            "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+            "QFrame:hover { background-color: #F8FAFC; }"));
 
-        auto* row = new QHBoxLayout(card);
-        row->setContentsMargins(18, 14, 18, 14);
+        auto* row = new QHBoxLayout(rowFrame);
+        row->setContentsMargins(28, 16, 28, 16);
         row->setSpacing(14);
 
-        auto* iconLbl = new QLabel(card);
+        auto* iconLbl = new QLabel(rowFrame);
+        iconLbl->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         iconLbl->setPixmap(theme::makeIcon(theme::IconKind::Scan, QColor(QStringLiteral("#2563EB"))).pixmap(22, 22));
 
         auto* col = new QVBoxLayout();
         col->setSpacing(2);
-        auto* name = new QLabel(srv.name, card);
+        auto* name = new QLabel(srv.name, rowFrame);
         name->setObjectName(QStringLiteral("CardTitle"));
-        auto* host = new QLabel(endpoint, card);
+        name->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
+        auto* host = new QLabel(endpoint, rowFrame);
         host->setObjectName(QStringLiteral("CardMeta"));
+        host->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         col->addWidget(name);
         col->addWidget(host);
 
-        auto* countPill = new QLabel(QStringLiteral("%1 Printer").arg(srv.printerCount), card);
-        countPill->setObjectName(srv.printerCount > 0 ? QStringLiteral("PillGreen") : QStringLiteral("PillMuted"));
+        auto* onlineLbl = new QLabel(
+            QStringLiteral("● Online · %1 Printer").arg(srv.printerCount), rowFrame);
+        onlineLbl->setStyleSheet(QStringLiteral(
+            "border: none; background: transparent; color: #059669; font-size: 12px; font-weight: 600;"));
 
-        auto* connectBtn = new QPushButton(card);
+        auto* connectBtn = new QPushButton(rowFrame);
         connectBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
         connectBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
         connectBtn->setIconSize(QSize(16, 16));
@@ -434,9 +445,9 @@ void AuthPage::rebuildServerCards() {
         row->addWidget(iconLbl);
         row->addLayout(col);
         row->addStretch();
-        row->addWidget(countPill);
+        row->addWidget(onlineLbl);
         row->addWidget(connectBtn);
-        cardsLayout_->addWidget(card);
+        cardsLayout_->addWidget(rowFrame);
     }
     cardsLayout_->addStretch();
 }
@@ -454,11 +465,14 @@ void AuthPage::goToUsernameStep(const QString& host, quint16 port, const QString
 void AuthPage::goToPinStep() {
     enteredUsername_ = usernameEdit_->text().trimmed();
     if (enteredUsername_.isEmpty()) {
-        userErrorLabel_->setText(QStringLiteral("Username tidak boleh kosong."));
-        userErrorLabel_->setVisible(true);
-        usernameEdit_->setFocus();
+        setUsernameError(QStringLiteral("Username tidak boleh kosong."));
         return;
     }
+    userErrorLabel_->setVisible(false);
+    emit checkUsernameRequested(targetHost_, targetPort_, enteredUsername_);
+}
+
+void AuthPage::proceedToPinStep() {
     userErrorLabel_->setVisible(false);
     pinAvatar_->setText(enteredUsername_.left(1).toUpper());
     pinUserLabel_->setText(QStringLiteral("%1 · %2:%3").arg(enteredUsername_, targetHost_).arg(targetPort_));
@@ -466,6 +480,13 @@ void AuthPage::goToPinStep() {
     clearPinBoxes();
     stepStack_->setCurrentIndex(2);
     if (!pinBoxes_.isEmpty()) pinBoxes_[0]->setFocus();
+}
+
+void AuthPage::setUsernameError(const QString& message) {
+    userErrorLabel_->setText(message);
+    userErrorLabel_->setVisible(!message.isEmpty());
+    usernameEdit_->setFocus();
+    usernameEdit_->selectAll();
 }
 
 void AuthPage::resetToConnect() {

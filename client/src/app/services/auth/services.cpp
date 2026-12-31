@@ -9,9 +9,13 @@ void AuthService::connectTo(const QString& host, quint16 port) {
     channel_->connectTo(host, port);
 }
 
-bool AuthService::login(const QString& password, const QString& clientName, QString& errorOut) {
+bool AuthService::checkUsername(const QString& username, bool& existsOut, QString& errorOut) {
+    return repo_.checkUsername(username, existsOut, errorOut);
+}
+
+bool AuthService::login(const QString& username, const QString& password, const QString& clientName, QString& errorOut) {
     LoginResult res;
-    if (!repo_.login(password, clientName, res, errorOut)) {
+    if (!repo_.login(username, password, clientName, res, errorOut)) {
         return false;
     }
     channel_->setSession(res.token, res.isAdmin);

@@ -4,7 +4,28 @@ namespace printedge::services::auth {
 
 AuthRepository::AuthRepository(core::grpcclient::GrpcChannel* channel) : channel_(channel) {}
 
-bool AuthRepository::login(const QString& password, const QString& clientName, LoginResult& out, QString& errorOut) {
+bool AuthRepository::checkUsername(const QString& username, bool& existsOut, QString& errorOut) {
+    auto* stub = channel_->authStub();
+    if (!stub) {
+        errorOut = QStringLiteral("Not connected to server");
+        return false;
+    }
+
+    ::grpc::ClientContext ctx;
+    printedge::auth::CheckUsernameRequest req;
+    req.set_username(username.toStdString());
+
+    printedge::auth::CheckUsernameResponse resp;
+    const auto st = stub->CheckUsername(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    existsOut = resp.exists();
+    return true;
+}
+
+bool AuthRepository::login(const QString& username, const QString& password, const QString& clientName, LoginResult& out, QString& errorOut) {
     auto* stub = channel_->authStub();
     if (!stub) {
         errorOut = QStringLiteral("Not connected to server");
@@ -13,6 +34,7 @@ bool AuthRepository::login(const QString& password, const QString& clientName, L
 
     ::grpc::ClientContext ctx;
     printedge::auth::LoginRequest req;
+    req.set_username(username.toStdString());
     req.set_password(password.toStdString());
     req.set_client_name(clientName.toStdString());
 

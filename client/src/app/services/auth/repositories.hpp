@@ -9,7 +9,8 @@ class AuthRepository {
 public:
     explicit AuthRepository(core::grpcclient::GrpcChannel* channel);
 
-    bool login(const QString& password, const QString& clientName, LoginResult& out, QString& errorOut);
+    bool checkUsername(const QString& username, bool& existsOut, QString& errorOut);
+    bool login(const QString& username, const QString& password, const QString& clientName, LoginResult& out, QString& errorOut);
     bool changePassword(const QString& currentPw, const QString& newPw, bool adminRole, QString& errorOut);
 
 private:

@@ -19,11 +19,14 @@ public:
 
     void upsertServer(const printedge::core::scan::DiscoveredServer& srv);
     void resetToConnect();
+    void proceedToPinStep();
+    void setUsernameError(const QString& message);
     void setPinError(const QString& message);
     void setSeederFeedback(const QString& message, bool isError = false);
 
 signals:
     void scanRequested();
+    void checkUsernameRequested(const QString& host, quint16 port, const QString& username);
     void loginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
     void seederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
 

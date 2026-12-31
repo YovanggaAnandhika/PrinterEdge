@@ -34,6 +34,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
+    void onCheckUsernameRequested(const QString& host, quint16 port, const QString& username);
     void onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
     void onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
     void onDisconnectClicked();

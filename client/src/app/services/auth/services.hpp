@@ -12,7 +12,8 @@ public:
     AuthService(core::grpcclient::GrpcChannel* channel, QObject* parent = nullptr);
 
     void connectTo(const QString& host, quint16 port);
-    bool login(const QString& password, const QString& clientName, QString& errorOut);
+    bool checkUsername(const QString& username, bool& existsOut, QString& errorOut);
+    bool login(const QString& username, const QString& password, const QString& clientName, QString& errorOut);
     bool changePassword(const QString& currentPw, const QString& newPw, bool adminRole, QString& errorOut);
 
     bool isAdmin() const { return channel_->isAdmin(); }

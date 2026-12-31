@@ -139,6 +139,8 @@ TrayWindow::TrayWindow(QWidget* parent)
             authPage_, &pages::AuthPage::upsertServer);
     connect(authPage_, &pages::AuthPage::scanRequested,
             scanner_, &printedge::core::scan::Scanner::scanNow);
+    connect(authPage_, &pages::AuthPage::checkUsernameRequested,
+            this, &TrayWindow::onCheckUsernameRequested);
     connect(authPage_, &pages::AuthPage::loginRequested,
             this, &TrayWindow::onLoginRequested);
     connect(authPage_, &pages::AuthPage::seederRequested,
@@ -191,6 +193,21 @@ void TrayWindow::switchPage(int index) {
     }
 }
 
+void TrayWindow::onCheckUsernameRequested(const QString& host, quint16 port, const QString& username) {
+    authService_->connectTo(host, port);
+    bool exists = false;
+    QString err;
+    if (!authService_->checkUsername(username, exists, err)) {
+        authPage_->setUsernameError(QStringLiteral("Gagal terhubung ke server: %1").arg(err));
+        return;
+    }
+    if (!exists) {
+        authPage_->setUsernameError(QStringLiteral("Username tidak ditemukan."));
+        return;
+    }
+    authPage_->proceedToPinStep();
+}
+
 void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin) {
     printerService_->stopWatch();
     printers_.clear();
@@ -198,7 +215,7 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
     authService_->connectTo(host, port);
 
     QString err;
-    if (!authService_->login(pin, username, err)) {
+    if (!authService_->login(username, pin, QHostInfo::localHostName(), err)) {
         authPage_->setPinError(QStringLiteral("PIN salah atau server tidak merespons."));
         return;
     }
@@ -218,7 +235,7 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
 void TrayWindow::onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo) {
     authService_->connectTo(host, port);
     QString err;
-    if (!authService_->login(adminPin, QHostInfo::localHostName(), err)) {
+    if (!authService_->login(QStringLiteral("admin"), adminPin, QHostInfo::localHostName(), err)) {
         authPage_->setSeederFeedback(QStringLiteral("Seeder gagal: PIN Admin salah."), true);
         return;
     }
