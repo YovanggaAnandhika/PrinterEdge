@@ -222,13 +222,17 @@ TrayWindow::TrayWindow(QWidget *parent)
       QStringLiteral("font-size: 14px; font-weight: 600; color: #0F172A;"));
 
   auto *userInfoCol = new QVBoxLayout();
-  userInfoCol->setSpacing(1);
+  userInfoCol->setContentsMargins(0, 0, 0, 0);
+  userInfoCol->setSpacing(2);
+  userInfoCol->setAlignment(Qt::AlignVCenter);
   headerUserLabel_ = new QLabel(QStringLiteral("user"), globalHeader);
-  headerUserLabel_->setAlignment(Qt::AlignRight);
+  headerUserLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+  headerUserLabel_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   headerUserLabel_->setStyleSheet(
       QStringLiteral("font-size: 13px; font-weight: 600; color: #0F172A;"));
   headerRoleLabel_ = new QLabel(QStringLiteral("User"), globalHeader);
-  headerRoleLabel_->setAlignment(Qt::AlignRight);
+  headerRoleLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+  headerRoleLabel_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   headerRoleLabel_->setStyleSheet(
       QStringLiteral("font-size: 11px; color: #64748B;"));
   userInfoCol->addWidget(headerUserLabel_);
