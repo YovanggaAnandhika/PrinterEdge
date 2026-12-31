@@ -20,11 +20,15 @@ public:
 
     void startWatchStream();
     void stopWatchStream();
+    bool listPdfOutputs(QVector<PdfOutputItem>& out, QString& errorOut);
+    bool downloadPdf(const QString& filename, QByteArray& dataOut, QString& errorOut);
+    bool getHardwareStatus(const QString& printerId, HardwareStatusItem& out, QString& errorOut);
 
 signals:
     void printerConnected(const PrinterItem& item);
     void printerDisconnected(const QString& printerId);
     void printerUpdated(const PrinterItem& item);
+    void streamConnected();
     void streamError(const QString& message);
 
 private:

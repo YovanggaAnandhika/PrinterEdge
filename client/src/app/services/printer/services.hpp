@@ -18,11 +18,15 @@ public:
     bool unregisterNetworkPrinter(const PrinterItem& item, QString& errorOut);
     bool isNetworkPrinterInstalled(const PrinterItem& item) const;
     bool sendTestPrint(const QString& printerId, QString& errorOut) const;
+    bool listPdfOutputs(QVector<PdfOutputItem>& out, QString& errorOut);
+    bool downloadPdf(const QString& filename, QByteArray& dataOut, QString& errorOut);
+    bool getHardwareStatus(const QString& printerId, HardwareStatusItem& out, QString& errorOut);
 
 signals:
     void printerConnected(const PrinterItem& item);
     void printerDisconnected(const QString& printerId);
     void printerUpdated(const PrinterItem& item);
+    void streamConnected();
     void streamError(const QString& message);
 
 private:

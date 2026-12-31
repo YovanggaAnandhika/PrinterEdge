@@ -19,4 +19,17 @@ struct PrinterItem {
     quint32 rawPort = 9100;
 };
 
+struct PdfOutputItem {
+    QString filename;
+    quint64 sizeBytes = 0;
+    quint64 modifiedUnix = 0;
+};
+
+struct HardwareStatusItem {
+    bool online = false;
+    bool paperOut = false;
+    bool error = false;
+    QString summary;
+};
+
 } // namespace printedge::services::printer

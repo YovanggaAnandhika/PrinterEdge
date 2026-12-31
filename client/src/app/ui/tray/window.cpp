@@ -5,16 +5,23 @@
 
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFile>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHostInfo>
 #include <QMenu>
+#include <QMetaObject>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
+#include <QStandardPaths>
 #include <QStyle>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <thread>
 
 namespace printedge::ui {
 
@@ -166,6 +173,16 @@ TrayWindow::TrayWindow(QWidget* parent)
             this, &TrayWindow::onPrinterDisconnected, Qt::QueuedConnection);
     connect(printerService_, &printedge::services::printer::PrinterService::printerUpdated,
             this, &TrayWindow::onPrinterUpdated, Qt::QueuedConnection);
+    connect(printerService_, &printedge::services::printer::PrinterService::streamConnected,
+            this, [this]() {
+        const QString base = breadcrumbLabel_->text().section(QStringLiteral(" — "), 0, 0);
+        breadcrumbLabel_->setText(base);
+    }, Qt::QueuedConnection);
+    connect(printerService_, &printedge::services::printer::PrinterService::streamError,
+            this, [this](const QString&) {
+        const QString base = breadcrumbLabel_->text().section(QStringLiteral(" — "), 0, 0);
+        breadcrumbLabel_->setText(QStringLiteral("%1 — Menghubungkan ulang...").arg(base));
+    }, Qt::QueuedConnection);
 
     connect(printersPage_, &pages::PrintersPage::printerSelected, this, &TrayWindow::openPrinterDetail);
     connect(printersPage_, &pages::PrintersPage::attachUsbRequested, this, &TrayWindow::onAttachUsb);
@@ -181,6 +198,48 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printerDetailPage_, &pages::PrinterDetailPage::detachUsbRequested, this, &TrayWindow::onDetachUsb);
     connect(printerDetailPage_, &pages::PrinterDetailPage::addNetworkRequested, this, &TrayWindow::onAddNetworkPrinter);
     connect(printerDetailPage_, &pages::PrinterDetailPage::testPrintRequested, this, &TrayWindow::onTestPrint);
+    connect(printerDetailPage_, &pages::PrinterDetailPage::refreshHardwareRequested, this, [this](const QString& printerId) {
+        std::thread([this, printerId]() {
+            printedge::services::printer::HardwareStatusItem st;
+            QString err;
+            const bool ok = printerService_->getHardwareStatus(printerId, st, err);
+            QMetaObject::invokeMethod(this, [this, printerId, ok, st, err]() {
+                if (!ok) {
+                    showBanner(err, true);
+                    return;
+                }
+                if (printerDetailPage_->currentPrinterId() == printerId) {
+                    printerDetailPage_->setHardwareStatus(st);
+                }
+            }, Qt::QueuedConnection);
+        }).detach();
+    });
+    connect(printerDetailPage_, &pages::PrinterDetailPage::downloadPdfRequested, this, [this](const QString& filename) {
+        showBanner(QStringLiteral("Mengunduh %1...").arg(filename));
+        std::thread([this, filename]() {
+            QByteArray data;
+            QString err;
+            const bool ok = printerService_->downloadPdf(filename, data, err);
+            QMetaObject::invokeMethod(this, [this, filename, ok, data, err]() {
+                if (!ok) {
+                    showBanner(err, true);
+                    return;
+                }
+                const QString dlDir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+                QDir().mkpath(dlDir);
+                const QString dest = dlDir + QDir::separator() + filename;
+                QFile f(dest);
+                if (!f.open(QIODevice::WriteOnly)) {
+                    showBanner(QStringLiteral("Gagal menyimpan file: %1").arg(dest), true);
+                    return;
+                }
+                f.write(data);
+                f.close();
+                showBanner(QStringLiteral("PDF disimpan: %1").arg(dest));
+                QDesktopServices::openUrl(QUrl::fromLocalFile(dest));
+            }, Qt::QueuedConnection);
+        }).detach();
+    });
 
     connect(configPage_, &pages::ConfigPage::viewPrinterRequested,
             this, [this](const printedge::services::printer::PrinterItem& item) {
@@ -236,6 +295,25 @@ void TrayWindow::openPrinterDetail(const printedge::services::printer::PrinterIt
     printerDetailPage_->setPrinter(item);
     printerDetailPage_->setInstalled(installedPrinters_.contains(item.id));
     stack_->setCurrentIndex(4);
+
+    const QString printerId = item.id;
+    std::thread([this, printerId]() {
+        printedge::services::printer::HardwareStatusItem st;
+        QString hwErr;
+        const bool hwOk = printerService_->getHardwareStatus(printerId, st, hwErr);
+        QVector<printedge::services::printer::PdfOutputItem> pdfs;
+        if (printerId == QStringLiteral("virtual:pdf:001")) {
+            QString pdfErr;
+            printerService_->listPdfOutputs(pdfs, pdfErr);
+        }
+        QMetaObject::invokeMethod(this, [this, printerId, hwOk, st, pdfs]() {
+            if (printerDetailPage_->currentPrinterId() != printerId) return;
+            if (hwOk) printerDetailPage_->setHardwareStatus(st);
+            if (printerId == QStringLiteral("virtual:pdf:001")) {
+                printerDetailPage_->setPdfOutputs(pdfs);
+            }
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 void TrayWindow::switchPage(int index) {
@@ -412,56 +490,94 @@ void TrayWindow::onPrinterUpdated(const printedge::services::printer::PrinterIte
 }
 
 void TrayWindow::onAttachUsb(const printedge::services::printer::PrinterItem& item) {
-    QString busId;
-    QString err;
-    if (!usbService_->attachVirtualUsb(item.id, QHostInfo::localHostName(), busId, err)) {
-        showBanner(err, true);
-        return;
-    }
-    showBanner(QStringLiteral("Virtual USB terpasang: %1").arg(busId));
+    showBanner(QStringLiteral("Menghubungkan Virtual USB %1...").arg(item.product));
+    const QString hostName = QHostInfo::localHostName();
+    std::thread([this, item, hostName]() {
+        QString busId;
+        QString err;
+        const bool ok = usbService_->attachVirtualUsb(item.id, hostName, busId, err);
+        QMetaObject::invokeMethod(this, [this, ok, busId, err]() {
+            if (!ok) {
+                showBanner(err, true);
+                return;
+            }
+            showBanner(QStringLiteral("Virtual USB terpasang: %1").arg(busId));
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 void TrayWindow::onDetachUsb(const printedge::services::printer::PrinterItem& item) {
-    QString err;
-    if (!usbService_->detachVirtualUsb(item.id, err)) {
-        showBanner(err, true);
-        return;
-    }
-    showBanner(QStringLiteral("Virtual USB dilepas: %1").arg(item.product));
+    showBanner(QStringLiteral("Melepas Virtual USB %1...").arg(item.product));
+    std::thread([this, item]() {
+        QString err;
+        const bool ok = usbService_->detachVirtualUsb(item.id, err);
+        QMetaObject::invokeMethod(this, [this, item, ok, err]() {
+            if (!ok) {
+                showBanner(err, true);
+                return;
+            }
+            showBanner(QStringLiteral("Virtual USB dilepas: %1").arg(item.product));
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 void TrayWindow::onAddNetworkPrinter(const printedge::services::printer::PrinterItem& item) {
-    QString err;
     const QString name = item.alias.isEmpty() ? item.product : item.alias;
-    if (installedPrinters_.contains(item.id)) {
-        if (!printerService_->unregisterNetworkPrinter(item, err)) {
-            showBanner(err, true);
-            return;
-        }
-        installedPrinters_.remove(item.id);
-        printersPage_->setInstalledPrinters(installedPrinters_);
-        printerDetailPage_->setInstalled(false);
-        showBanner(QStringLiteral("Printer jaringan dilepas dari OS: %1").arg(name));
-        return;
-    }
+    const bool currentlyInstalled = installedPrinters_.contains(item.id);
+    showBanner(currentlyInstalled
+        ? QStringLiteral("Melepas printer jaringan %1...").arg(name)
+        : QStringLiteral("Mendaftarkan printer jaringan %1...").arg(name));
 
-    if (!printerService_->registerNetworkPrinter(item, err)) {
-        showBanner(err, true);
-        return;
-    }
-    installedPrinters_.insert(item.id);
-    printersPage_->setInstalledPrinters(installedPrinters_);
-    printerDetailPage_->setInstalled(true);
-    showBanner(QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name));
+    std::thread([this, item, name, currentlyInstalled]() {
+        QString err;
+        const bool ok = currentlyInstalled
+            ? printerService_->unregisterNetworkPrinter(item, err)
+            : printerService_->registerNetworkPrinter(item, err);
+        QMetaObject::invokeMethod(this, [this, item, name, currentlyInstalled, ok, err]() {
+            if (!ok) {
+                showBanner(err, true);
+                return;
+            }
+            if (currentlyInstalled) {
+                installedPrinters_.remove(item.id);
+                printersPage_->setInstalledPrinters(installedPrinters_);
+                printerDetailPage_->setInstalled(false);
+                showBanner(QStringLiteral("Printer jaringan dilepas dari OS: %1").arg(name));
+            } else {
+                installedPrinters_.insert(item.id);
+                printersPage_->setInstalledPrinters(installedPrinters_);
+                printerDetailPage_->setInstalled(true);
+                showBanner(QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name));
+            }
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 void TrayWindow::onTestPrint(const printedge::services::printer::PrinterItem& item) {
-    QString err;
-    if (!printerService_->sendTestPrint(item.id, err)) {
-        showBanner(err, true);
-        return;
-    }
-    showBanner(QStringLiteral("Test print terkirim ke %1").arg(item.product));
+    showBanner(QStringLiteral("Mengirim test print ke %1...").arg(item.product));
+    std::thread([this, item]() {
+        QString err;
+        const bool ok = printerService_->sendTestPrint(item.id, err);
+        QMetaObject::invokeMethod(this, [this, item, ok, err]() {
+            if (!ok) {
+                showBanner(err, true);
+                return;
+            }
+            showBanner(QStringLiteral("Test print terkirim ke %1").arg(item.product));
+            if (item.id == QStringLiteral("virtual:pdf:001") && stack_->currentIndex() == 4) {
+                std::thread([this]() {
+                    QVector<printedge::services::printer::PdfOutputItem> pdfs;
+                    QString pdfErr;
+                    printerService_->listPdfOutputs(pdfs, pdfErr);
+                    QMetaObject::invokeMethod(this, [this, pdfs]() {
+                        if (printerDetailPage_->currentPrinterId() == QStringLiteral("virtual:pdf:001")) {
+                            printerDetailPage_->setPdfOutputs(pdfs);
+                        }
+                    }, Qt::QueuedConnection);
+                }).detach();
+            }
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 } // namespace printedge::ui

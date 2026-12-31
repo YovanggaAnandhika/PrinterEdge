@@ -1,4 +1,5 @@
 #include "app/services/printer/repositories.hpp"
+#include <chrono>
 
 namespace printedge::services::printer {
 
@@ -16,32 +17,99 @@ void PrinterRepository::startWatchStream() {
 
     watching_ = true;
     watchThread_ = std::thread([this, stub]() {
-        watchCtx_ = std::make_unique<::grpc::ClientContext>();
-        channel_->attachAuth(*watchCtx_);
+        while (watching_) {
+            watchCtx_ = std::make_unique<::grpc::ClientContext>();
+            channel_->attachAuth(*watchCtx_);
 
-        printedge::printer::WatchRequest req;
-        auto reader = stub->WatchStream(watchCtx_.get(), req);
+            printedge::printer::WatchRequest req;
+            auto reader = stub->WatchStream(watchCtx_.get(), req);
 
-        printedge::printer::PrinterEvent ev;
-        while (watching_ && reader->Read(&ev)) {
-            if (!ev.has_printer()) continue;
-            const PrinterItem item = fromProto(ev.printer());
+            bool firstEvent = true;
+            printedge::printer::PrinterEvent ev;
+            while (watching_ && reader->Read(&ev)) {
+                if (firstEvent) {
+                    firstEvent = false;
+                    emit streamConnected();
+                }
+                if (!ev.has_printer()) continue;
+                const PrinterItem item = fromProto(ev.printer());
 
-            if (ev.kind() == printedge::printer::EVENT_KIND_CONNECTED) {
-                emit printerConnected(item);
-            } else if (ev.kind() == printedge::printer::EVENT_KIND_DISCONNECTED) {
-                emit printerDisconnected(item.id);
-            } else if (ev.kind() == printedge::printer::EVENT_KIND_UPDATED) {
-                emit printerUpdated(item);
+                if (ev.kind() == printedge::printer::EVENT_KIND_CONNECTED) {
+                    emit printerConnected(item);
+                } else if (ev.kind() == printedge::printer::EVENT_KIND_DISCONNECTED) {
+                    emit printerDisconnected(item.id);
+                } else if (ev.kind() == printedge::printer::EVENT_KIND_UPDATED) {
+                    emit printerUpdated(item);
+                }
             }
-        }
 
-        const auto st = reader->Finish();
-        if (watching_ && !st.ok()) {
-            emit streamError(QString::fromStdString(st.error_message()));
+            const auto st = reader->Finish();
+            if (!watching_) break;
+            if (!st.ok()) {
+                emit streamError(QString::fromStdString(st.error_message()));
+            }
+            std::this_thread::sleep_for(std::chrono::seconds(2));
         }
-        watching_ = false;
     });
+}
+
+bool PrinterRepository::listPdfOutputs(QVector<PdfOutputItem>& out, QString& errorOut) {
+    out.clear();
+    auto* stub = channel_->printerStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+    printedge::printer::ListPdfOutputsRequest req;
+    printedge::printer::ListPdfOutputsResponse resp;
+    const auto st = stub->ListPdfOutputs(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    for (const auto& f : resp.files()) {
+        out.append({QString::fromStdString(f.filename()), f.size_bytes(), f.modified_unix()});
+    }
+    return true;
+}
+
+bool PrinterRepository::downloadPdf(const QString& filename, QByteArray& dataOut, QString& errorOut) {
+    auto* stub = channel_->printerStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+    printedge::printer::DownloadPdfRequest req;
+    req.set_filename(filename.toStdString());
+    printedge::printer::DownloadPdfResponse resp;
+    const auto st = stub->DownloadPdf(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    dataOut = QByteArray(resp.data().data(), static_cast<int>(resp.data().size()));
+    return true;
+}
+
+bool PrinterRepository::getHardwareStatus(const QString& printerId, HardwareStatusItem& out, QString& errorOut) {
+    auto* stub = channel_->printerStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+    printedge::printer::HardwareStatusRequest req;
+    req.set_printer_id(printerId.toStdString());
+    printedge::printer::HardwareStatusResponse resp;
+    const auto st = stub->GetHardwareStatus(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    out.online = resp.online();
+    out.paperOut = resp.paper_out();
+    out.error = resp.error();
+    out.summary = QString::fromStdString(resp.summary());
+    return true;
 }
 
 void PrinterRepository::stopWatchStream() {

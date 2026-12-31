@@ -8,6 +8,7 @@ PrinterService::PrinterService(core::grpcclient::GrpcChannel* channel, QObject* 
     connect(&repo_, &PrinterRepository::printerConnected, this, &PrinterService::printerConnected);
     connect(&repo_, &PrinterRepository::printerDisconnected, this, &PrinterService::printerDisconnected);
     connect(&repo_, &PrinterRepository::printerUpdated, this, &PrinterService::printerUpdated);
+    connect(&repo_, &PrinterRepository::streamConnected, this, &PrinterService::streamConnected);
     connect(&repo_, &PrinterRepository::streamError, this, &PrinterService::streamError);
 }
 
@@ -41,6 +42,18 @@ bool PrinterService::isNetworkPrinterInstalled(const PrinterItem& item) const {
 
 bool PrinterService::sendTestPrint(const QString& printerId, QString& errorOut) const {
     return core::link::SpoolBridge::sendTestPrint(channel_, printerId, errorOut);
+}
+
+bool PrinterService::listPdfOutputs(QVector<PdfOutputItem>& out, QString& errorOut) {
+    return repo_.listPdfOutputs(out, errorOut);
+}
+
+bool PrinterService::downloadPdf(const QString& filename, QByteArray& dataOut, QString& errorOut) {
+    return repo_.downloadPdf(filename, dataOut, errorOut);
+}
+
+bool PrinterService::getHardwareStatus(const QString& printerId, HardwareStatusItem& out, QString& errorOut) {
+    return repo_.getHardwareStatus(printerId, out, errorOut);
 }
 
 } // namespace printedge::services::printer

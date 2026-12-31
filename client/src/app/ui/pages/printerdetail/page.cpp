@@ -95,6 +95,30 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
     actionsGrid_->setSpacing(0);
     body->addWidget(actionsContainer);
 
+    pdfSection_ = new QWidget(scrollContent);
+    auto* pdfSecLay = new QVBoxLayout(pdfSection_);
+    pdfSecLay->setContentsMargins(0, 0, 0, 0);
+    pdfSecLay->setSpacing(0);
+
+    auto* pdfHead = new QFrame(pdfSection_);
+    pdfHead->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    auto* pdfHeadLay = new QHBoxLayout(pdfHead);
+    pdfHeadLay->setContentsMargins(28, 10, 28, 10);
+    auto* pdfTitle = new QLabel(QStringLiteral("HASIL CETAK PDF"), pdfHead);
+    pdfTitle->setStyleSheet(QStringLiteral(
+        "background: transparent; border: none; font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.8px;"));
+    pdfHeadLay->addWidget(pdfTitle);
+    pdfSecLay->addWidget(pdfHead);
+
+    auto* pdfListWrap = new QWidget(pdfSection_);
+    pdfLayout_ = new QVBoxLayout(pdfListWrap);
+    pdfLayout_->setContentsMargins(0, 0, 0, 0);
+    pdfLayout_->setSpacing(0);
+    pdfSecLay->addWidget(pdfListWrap);
+    pdfSection_->setVisible(false);
+    body->addWidget(pdfSection_);
+
     body->addStretch();
     scroll->setWidget(scrollContent);
     root->addWidget(scroll, 1);
@@ -107,12 +131,23 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
 
 void PrinterDetailPage::setPrinter(const printedge::services::printer::PrinterItem& printer) {
     printer_ = printer;
+    hardwareSummary_ = QStringLiteral("Memeriksa...");
     feedbackLabel_->setVisible(false);
     rebuildContent();
 }
 
 void PrinterDetailPage::setInstalled(bool installed) {
     installed_ = installed;
+    rebuildContent();
+}
+
+void PrinterDetailPage::setHardwareStatus(const printedge::services::printer::HardwareStatusItem& status) {
+    hardwareSummary_ = status.summary.isEmpty() ? QStringLiteral("Tidak diketahui") : status.summary;
+    rebuildContent();
+}
+
+void PrinterDetailPage::setPdfOutputs(const QVector<printedge::services::printer::PdfOutputItem>& files) {
+    pdfFiles_ = files;
     rebuildContent();
 }
 
@@ -157,7 +192,7 @@ void PrinterDetailPage::rebuildContent() {
         {QStringLiteral("VID : PID"), vidPid},
         {QStringLiteral("BUS / PORT"), printer_.busId},
         {QStringLiteral("MODE KONEKSI"), modeText},
-        {QStringLiteral("STATUS"), stateText},
+        {QStringLiteral("STATUS HARDWARE"), hardwareSummary_},
     };
 
     const int metaCols = 3;
@@ -267,6 +302,14 @@ void PrinterDetailPage::rebuildContent() {
             [this]() { emit detachUsbRequested(printer_); }));
     }
 
+    tiles.append(makeTile(
+        QStringLiteral("Periksa Status Hardware"),
+        QStringLiteral("Baca status aktual kertas, cover, dan kesiapan perangkat dari STB."),
+        theme::IconKind::Refresh,
+        QColor(QStringLiteral("#475569")),
+        false,
+        [this]() { emit refreshHardwareRequested(printer_.id); }));
+
     const int actionCols = 2;
     for (int i = 0; i < tiles.size(); ++i) {
         const int r = i / actionCols;
@@ -287,6 +330,51 @@ void PrinterDetailPage::rebuildContent() {
         }
         actionsGrid_->addWidget(tiles[i], r, c);
         actionsGrid_->setColumnStretch(c, 1);
+    }
+
+    const bool showPdfs = (printer_.id == QStringLiteral("virtual:pdf:001"));
+    pdfSection_->setVisible(showPdfs);
+    while (pdfLayout_->count() > 0) {
+        QLayoutItem* item = pdfLayout_->takeAt(0);
+        if (item->widget()) item->widget()->deleteLater();
+        delete item;
+    }
+    if (showPdfs) {
+        if (pdfFiles_.isEmpty()) {
+            auto* emptyRow = new QFrame(pdfSection_);
+            emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0;"));
+            auto* lay = new QHBoxLayout(emptyRow);
+            lay->setContentsMargins(28, 16, 28, 16);
+            auto* lbl = new QLabel(QStringLiteral("Belum ada file PDF tersimpan."), emptyRow);
+            lbl->setObjectName(QStringLiteral("CardMeta"));
+            lay->addWidget(lbl);
+            pdfLayout_->addWidget(emptyRow);
+        } else {
+            for (const auto& f : pdfFiles_) {
+                auto* rowFrame = new QFrame(pdfSection_);
+                rowFrame->setObjectName(QStringLiteral("PdfRow"));
+                rowFrame->setStyleSheet(QStringLiteral(
+                    "QFrame#PdfRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+                    "QFrame#PdfRow:hover { background-color: #F8FAFC; }"));
+                auto* row = new QHBoxLayout(rowFrame);
+                row->setContentsMargins(28, 14, 28, 14);
+                row->setSpacing(12);
+                auto* nameLbl = new QLabel(f.filename, rowFrame);
+                nameLbl->setObjectName(QStringLiteral("CardTitle"));
+                auto* sizeLbl = new QLabel(QStringLiteral("%1 B").arg(f.sizeBytes), rowFrame);
+                sizeLbl->setObjectName(QStringLiteral("CardMeta"));
+                auto* openBtn = new QPushButton(QStringLiteral("Unduh & Buka"), rowFrame);
+                openBtn->setObjectName(QStringLiteral("SecondaryBtn"));
+                openBtn->setCursor(Qt::PointingHandCursor);
+                connect(openBtn, &QPushButton::clicked, this, [this, fn = f.filename]() {
+                    emit downloadPdfRequested(fn);
+                });
+                row->addWidget(nameLbl, 1);
+                row->addWidget(sizeLbl);
+                row->addWidget(openBtn);
+                pdfLayout_->addWidget(rowFrame);
+            }
+        }
     }
 }
 
