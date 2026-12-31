@@ -5,6 +5,7 @@ package printedge.auth;
 import "auth/message.proto";
 
 service AuthService {
+  rpc CheckUsername(CheckUsernameRequest) returns (CheckUsernameResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc Verify(VerifyRequest) returns (VerifyResponse);
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);

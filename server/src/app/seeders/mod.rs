@@ -17,19 +17,23 @@ pub async fn run_with_mode(pool: &SqlitePool, demo: bool) -> Result<(), String> 
     let user_hash = SessionRepository::hash_password("123456")?;
     let admin_hash = SessionRepository::hash_password("000000")?;
 
-    sqlx::query("INSERT OR IGNORE INTO accounts (role, password_hash, updated_at) VALUES ('user', ?, ?)")
-        .bind(user_hash)
-        .bind(now)
-        .execute(pool)
-        .await
-        .map_err(|e| format!("seed user account failed: {e}"))?;
+    sqlx::query(
+        "INSERT OR IGNORE INTO accounts (username, role, password_hash, updated_at) VALUES ('user', 'user', ?, ?)",
+    )
+    .bind(user_hash)
+    .bind(now)
+    .execute(pool)
+    .await
+    .map_err(|e| format!("seed user account failed: {e}"))?;
 
-    sqlx::query("INSERT OR IGNORE INTO accounts (role, password_hash, updated_at) VALUES ('admin', ?, ?)")
-        .bind(admin_hash)
-        .bind(now)
-        .execute(pool)
-        .await
-        .map_err(|e| format!("seed admin account failed: {e}"))?;
+    sqlx::query(
+        "INSERT OR IGNORE INTO accounts (username, role, password_hash, updated_at) VALUES ('admin', 'admin', ?, ?)",
+    )
+    .bind(admin_hash)
+    .bind(now)
+    .execute(pool)
+    .await
+    .map_err(|e| format!("seed admin account failed: {e}"))?;
 
     sqlx::query(
         "INSERT OR IGNORE INTO printers (printer_id, alias, mode) VALUES ('virtual:pdf:001', 'PDF Printer', 'network')",

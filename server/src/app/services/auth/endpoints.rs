@@ -2,8 +2,8 @@ use super::model::Role;
 use super::services::AuthServiceImpl;
 use crate::app::infra::transport::pb::auth::auth_service_server::AuthService;
 use crate::app::infra::transport::pb::auth::{
-    ChangePasswordRequest, ChangePasswordResponse, LoginRequest, LoginResponse, Role as PbRole,
-    VerifyRequest, VerifyResponse,
+    ChangePasswordRequest, ChangePasswordResponse, CheckUsernameRequest, CheckUsernameResponse,
+    LoginRequest, LoginResponse, Role as PbRole, VerifyRequest, VerifyResponse,
 };
 use tonic::{Request, Response, Status};
 
@@ -13,9 +13,29 @@ pub struct AuthGrpc {
 
 #[tonic::async_trait]
 impl AuthService for AuthGrpc {
+    async fn check_username(
+        &self,
+        req: Request<CheckUsernameRequest>,
+    ) -> Result<Response<CheckUsernameResponse>, Status> {
+        let username = req.into_inner().username;
+        match self.service.check_username(&username).await {
+            Some(role) => Ok(Response::new(CheckUsernameResponse {
+                exists: true,
+                role: to_pb_role(role),
+            })),
+            None => Ok(Response::new(CheckUsernameResponse {
+                exists: false,
+                role: PbRole::Unspecified as i32,
+            })),
+        }
+    }
+
     async fn login(&self, req: Request<LoginRequest>) -> Result<Response<LoginResponse>, Status> {
         let body = req.into_inner();
-        let pair = self.service.login(&body.password, &body.client_name).await?;
+        let pair = self
+            .service
+            .login(&body.username, &body.password, &body.client_name)
+            .await?;
         Ok(Response::new(LoginResponse {
             token: pair.token,
             role: to_pb_role(pair.role),

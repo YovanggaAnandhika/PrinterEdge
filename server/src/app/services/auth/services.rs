@@ -13,15 +13,24 @@ impl AuthServiceImpl {
         Self { repo }
     }
 
-    pub async fn login(&self, password: &str, client_name: &str) -> Result<TokenPair, Status> {
+    pub async fn check_username(&self, username: &str) -> Option<Role> {
+        self.repo.find_username(username).await
+    }
+
+    pub async fn login(
+        &self,
+        username: &str,
+        password: &str,
+        client_name: &str,
+    ) -> Result<TokenPair, Status> {
         let role = self
             .repo
-            .match_role(password)
+            .authenticate(username, password)
             .await
-            .ok_or_else(|| Status::unauthenticated("invalid password"))?;
+            .ok_or_else(|| Status::unauthenticated("invalid username or PIN"))?;
 
         let name = if client_name.trim().is_empty() {
-            "unknown-client".to_string()
+            username.trim().to_string()
         } else {
             client_name.to_string()
         };
@@ -94,7 +103,11 @@ mod tests {
         seeders::run(&pool).await.expect("seed");
         let svc = AuthServiceImpl::new(SessionRepository::new(pool));
 
-        let pair = svc.login("000000", "laptop-1").await.expect("login");
+        assert_eq!(svc.check_username("admin").await, Some(Role::Admin));
+        assert_eq!(svc.check_username("unknown").await, None);
+        assert!(svc.login("unknown", "000000", "laptop-1").await.is_err());
+
+        let pair = svc.login("admin", "000000", "laptop-1").await.expect("login");
         assert_eq!(pair.role, Role::Admin);
         let session = svc.verify_token(&pair.token).await.expect("valid token");
         assert_eq!(session.client_name, "laptop-1");

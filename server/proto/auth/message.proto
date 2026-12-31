@@ -8,9 +8,19 @@ enum Role {
   ROLE_ADMIN = 2;
 }
 
+message CheckUsernameRequest {
+  string username = 1;
+}
+
+message CheckUsernameResponse {
+  bool exists = 1;
+  Role role = 2;
+}
+
 message LoginRequest {
-  string password = 1;
-  string client_name = 2;
+  string username = 1;
+  string password = 2;
+  string client_name = 3;
 }
 
 message LoginResponse {

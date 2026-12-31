@@ -40,23 +40,34 @@ impl SessionRepository {
             .is_ok()
     }
 
-    pub async fn match_role(&self, password: &str) -> Option<Role> {
-        let rows: Vec<(String, String)> = sqlx::query_as("SELECT role, password_hash FROM accounts")
-            .fetch_all(&self.pool)
-            .await
-            .unwrap_or_default();
+    pub async fn find_username(&self, username: &str) -> Option<Role> {
+        let row: Option<(String,)> =
+            sqlx::query_as("SELECT role FROM accounts WHERE username = ?")
+                .bind(username.trim())
+                .fetch_optional(&self.pool)
+                .await
+                .unwrap_or(None);
 
-        for (role_str, hash) in &rows {
-            if role_str == "admin" && Self::verify_password(password, hash) {
-                return Some(Role::Admin);
-            }
+        row.map(|(r,)| if r == "admin" { Role::Admin } else { Role::User })
+    }
+
+    pub async fn authenticate(&self, username: &str, password: &str) -> Option<Role> {
+        let row: Option<(String, String)> =
+            sqlx::query_as("SELECT role, password_hash FROM accounts WHERE username = ?")
+                .bind(username.trim())
+                .fetch_optional(&self.pool)
+                .await
+                .unwrap_or(None);
+
+        let (role_str, hash) = row?;
+        if !Self::verify_password(password, &hash) {
+            return None;
         }
-        for (role_str, hash) in &rows {
-            if role_str == "user" && Self::verify_password(password, hash) {
-                return Some(Role::User);
-            }
-        }
-        None
+        Some(if role_str == "admin" {
+            Role::Admin
+        } else {
+            Role::User
+        })
     }
 
     pub async fn update_password(&self, role: Role, current: &str, new_hash: String) -> Result<(), String> {
