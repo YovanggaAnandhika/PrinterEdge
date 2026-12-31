@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QHostInfo>
 #include <QMenu>
+#include <QShortcut>
 #include <QStyle>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -157,6 +158,18 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printersPage_, &pages::PrintersPage::testPrintRequested, this, &TrayWindow::onTestPrint);
 
     scanner_->start();
+
+    auto* escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), shell);
+    escShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(escShortcut, &QShortcut::activated, this, [this]() {
+        if (rootStack_->currentIndex() != 1) return;
+        if (stack_->currentIndex() == 1) {
+            navPrinters_->setChecked(true);
+            switchPage(0);
+        } else {
+            onDisconnectClicked();
+        }
+    });
 }
 
 void TrayWindow::closeEvent(QCloseEvent* event) {

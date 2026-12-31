@@ -11,6 +11,7 @@
 #include <QRegularExpressionValidator>
 #include <QScrollArea>
 #include <QSettings>
+#include <QShortcut>
 
 namespace printedge::ui::pages {
 
@@ -307,6 +308,19 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
     selectedEndpoint_ = settings.value(QStringLiteral("lastTarget")).toString();
     rebuildServerCards();
+
+    auto* escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    escShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(escShortcut, &QShortcut::activated, this, [this]() {
+        if (stepStack_->currentIndex() == 2) {
+            clearPinBoxes();
+            pinErrorLabel_->setVisible(false);
+            stepStack_->setCurrentIndex(1);
+            usernameEdit_->setFocus();
+        } else if (stepStack_->currentIndex() == 1) {
+            resetToConnect();
+        }
+    });
 }
 
 void AuthPage::openManualAdd() {
