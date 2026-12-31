@@ -131,7 +131,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     ghLay->setContentsMargins(28, 14, 28, 14);
     ghLay->setSpacing(12);
 
-    breadcrumbLabel_ = new QLabel(QStringLiteral("Utama  /  Printer"), globalHeader);
+    breadcrumbLabel_ = new QLabel(QStringLiteral("PrintEdge-STB"), globalHeader);
     breadcrumbLabel_->setStyleSheet(QStringLiteral("font-size: 14px; font-weight: 600; color: #0F172A;"));
 
     auto* userInfoCol = new QVBoxLayout();
@@ -223,10 +223,6 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printerDetailPage_, &pages::PrinterDetailPage::addNetworkRequested, this, &TrayWindow::onAddNetworkPrinter);
     connect(printerDetailPage_, &pages::PrinterDetailPage::testPrintRequested, this, &TrayWindow::onTestPrint);
 
-    connect(accountsPage_, &pages::AccountsPage::breadcrumbChanged,
-            breadcrumbLabel_, &QLabel::setText);
-    connect(configPage_, &pages::ConfigPage::breadcrumbChanged,
-            breadcrumbLabel_, &QLabel::setText);
     connect(configPage_, &pages::ConfigPage::viewPrinterRequested,
             this, [this](const printedge::services::printer::PrinterItem& item) {
         navPrinters_->setChecked(true);
@@ -267,26 +263,19 @@ void TrayWindow::shutdown() {
 }
 
 void TrayWindow::openPrinterDetail(const printedge::services::printer::PrinterItem& item) {
-    const QString displayName = item.alias.isEmpty() ? item.product : item.alias;
     printerDetailPage_->setPrinter(item);
-    breadcrumbLabel_->setText(QStringLiteral("Utama  /  Printer  /  %1").arg(displayName));
     stack_->setCurrentIndex(4);
 }
 
 void TrayWindow::switchPage(int index) {
     stack_->setCurrentIndex(index);
-    if (index == 0) {
-        breadcrumbLabel_->setText(QStringLiteral("Utama  /  Printer"));
-    } else if (index == 1) {
-        breadcrumbLabel_->setText(QStringLiteral("Pengaturan  /  Konfigurasi"));
+    if (index == 1) {
         configPage_->backToTabs();
         configPage_->refresh(printers_);
     } else if (index == 2) {
-        breadcrumbLabel_->setText(QStringLiteral("Pengaturan  /  Akun"));
         accountsPage_->backToList();
         accountsPage_->refresh();
     } else if (index == 3) {
-        breadcrumbLabel_->setText(QStringLiteral("Akun  /  Profil"));
         profilePage_->refresh();
     }
 }
@@ -331,8 +320,10 @@ void TrayWindow::onCheckUsernameRequested(const QString& host, quint16 port, con
 
 void TrayWindow::enterShell(const QString& serverName, const QString& username) {
     const QString roleStr = authService_->isAdmin() ? QStringLiteral("Administrator") : QStringLiteral("User");
-    brandTitle_->setText(QStringLiteral("PrintEdge"));
-    brandSub_->setText(serverName.isEmpty() ? QStringLiteral("Print Server") : serverName);
+    brandTitle_->setText(QStringLiteral("Printer Edge"));
+    brandSub_->setText(QStringLiteral("Print Server"));
+    const QString hostLabel = serverName.isEmpty() ? channel_.host() : serverName;
+    breadcrumbLabel_->setText(hostLabel);
     headerUserLabel_->setText(username);
     headerRoleLabel_->setText(roleStr);
     avatarBtn_->setText(username.left(1).toUpper());
