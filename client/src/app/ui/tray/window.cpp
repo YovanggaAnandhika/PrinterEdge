@@ -388,11 +388,12 @@ void TrayWindow::switchPage(int index) {
 void TrayWindow::onProfileAnchorClicked() {
     QMenu menu(this);
     menu.setStyleSheet(QStringLiteral(
-        "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 6px; }"
-        "QMenu::item { padding: 8px 16px; border-radius: 6px; color: #0F172A; }"
-        "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+        "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 0px; padding: 0px; }"
+        "QMenu::item { padding: 10px 20px 10px 14px; border-radius: 0px; color: #0F172A; font-size: 13px; }"
+        "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"
+        "QMenu::separator { height: 1px; background-color: #E2E8F0; margin: 0px; }"));
 
-    menu.addAction(QStringLiteral("Profil & Ganti PIN"), this, [this]() {
+    menu.addAction(theme::makeIcon(theme::IconKind::Key), QStringLiteral("Profil && Ganti PIN"), this, [this]() {
         navGroup_->setExclusive(false);
         navPrinters_->setChecked(false);
         navConfig_->setChecked(false);
@@ -402,7 +403,11 @@ void TrayWindow::onProfileAnchorClicked() {
     });
 
     menu.addSeparator();
-    menu.addAction(QStringLiteral("Logout"), this, &TrayWindow::onDisconnectClicked);
+    menu.addAction(
+        theme::makeIcon(theme::IconKind::Logout, QColor(QStringLiteral("#DC2626"))),
+        QStringLiteral("Logout"),
+        this,
+        &TrayWindow::onDisconnectClicked);
 
     const QPoint pos = avatarBtn_->mapToGlobal(QPoint(avatarBtn_->width() - menu.sizeHint().width(), avatarBtn_->height() + 6));
     menu.exec(pos);
