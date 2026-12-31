@@ -24,6 +24,18 @@ bool AuthService::login(const QString& username, const QString& password, const 
     return true;
 }
 
+bool AuthService::restoreSession(const QString& host, quint16 port, const QString& token, const QString& username) {
+    channel_->connectTo(host, port);
+    bool valid = false;
+    bool isAdmin = false;
+    if (!repo_.verifyToken(token, valid, isAdmin) || !valid) {
+        return false;
+    }
+    username_ = username.trimmed();
+    channel_->setSession(token, isAdmin);
+    return true;
+}
+
 bool AuthService::changePassword(const QString& currentPw, const QString& newPw, QString& errorOut) {
     return repo_.changePassword(currentPw, newPw, errorOut);
 }

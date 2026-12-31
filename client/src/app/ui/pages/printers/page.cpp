@@ -88,17 +88,25 @@ void PrintersPage::rebuildCards() {
         rowFrame->setObjectName(QStringLiteral("PrinterRow"));
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"));
+            "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"
+            "QFrame#PrinterRow QLabel { background: transparent; border: none; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 16, 28, 16);
         row->setSpacing(14);
 
+        auto* iconLbl = new QLabel(rowFrame);
+        iconLbl->setFixedSize(28, 28);
+        iconLbl->setAlignment(Qt::AlignCenter);
+        iconLbl->setPixmap(theme::makeIcon(theme::IconKind::Printer, QColor(QStringLiteral("#2563EB"))).pixmap(20, 20));
+        row->addWidget(iconLbl);
+
         auto* infoCol = new QVBoxLayout();
-        infoCol->setSpacing(2);
+        infoCol->setSpacing(3);
         const QString displayName = p.alias.isEmpty() ? p.product : p.alias;
         auto* nameLbl = new QLabel(displayName, rowFrame);
         nameLbl->setObjectName(QStringLiteral("CardTitle"));
+        nameLbl->setStyleSheet(QStringLiteral("background: transparent; border: none; font-size: 14px; font-weight: 600; color: #0F172A;"));
 
         const QString vidPid = QStringLiteral("%1:%2")
                                    .arg(p.vendorId, 4, 16, QChar('0'))
@@ -106,18 +114,20 @@ void PrintersPage::rebuildCards() {
         auto* metaLbl = new QLabel(
             QStringLiteral("%1 · %2 · %3").arg(p.manufacturer, vidPid, p.busId), rowFrame);
         metaLbl->setObjectName(QStringLiteral("CardMeta"));
+        metaLbl->setStyleSheet(QStringLiteral("background: transparent; border: none; font-size: 12px; color: #64748B;"));
         infoCol->addWidget(nameLbl);
         infoCol->addWidget(metaLbl);
+        row->addLayout(infoCol, 1);
 
         const QString modeText = p.isVirtualUsb ? QStringLiteral("Virtual USB") : QStringLiteral("Network");
         const QString stateText = p.locked ? QStringLiteral("Locked: %1").arg(p.lockedBy) : QStringLiteral("Tersedia");
         auto* statusLbl = new QLabel(QStringLiteral("%1 · ● %2").arg(modeText, stateText), rowFrame);
+        statusLbl->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+        statusLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         statusLbl->setStyleSheet(
-            p.locked ? QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;")
-                     : QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
+            p.locked ? QStringLiteral("background: transparent; border: none; color: #B45309; font-size: 12px; font-weight: 600; padding-right: 6px;")
+                     : QStringLiteral("background: transparent; border: none; color: #059669; font-size: 12px; font-weight: 600; padding-right: 6px;"));
 
-        row->addLayout(infoCol);
-        row->addStretch();
         row->addWidget(statusLbl);
 
         if (p.isVirtualUsb) {

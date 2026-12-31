@@ -143,7 +143,18 @@ impl SessionRepository {
         let mut bytes = [0u8; 24];
         rand::thread_rng().fill_bytes(&mut bytes);
         let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-        let expires_at = now_unix() + 86_400;
+        let expires_at = now_unix() + 604_800;
+        let role_str = if matches!(role, Role::Admin) { "admin" } else { "user" };
+        let _ = sqlx::query(
+            "INSERT OR REPLACE INTO sessions (token, username, role, client_name, expires_at) VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(&token)
+        .bind(&username)
+        .bind(role_str)
+        .bind(&client_name)
+        .bind(expires_at as i64)
+        .execute(&self.pool)
+        .await;
         self.sessions.write().await.insert(
             token.clone(),
             Session {
@@ -158,12 +169,34 @@ impl SessionRepository {
 
     pub async fn find_valid(&self, token: &str) -> Option<Session> {
         let now = now_unix();
-        let mut guard = self.sessions.write().await;
-        if let Some(session) = guard.get(token) {
-            if session.expires_at > now {
-                return Some(session.clone());
+        {
+            let mut guard = self.sessions.write().await;
+            if let Some(session) = guard.get(token) {
+                if session.expires_at > now {
+                    return Some(session.clone());
+                }
+                guard.remove(token);
             }
-            guard.remove(token);
+        }
+        let row: Option<(String, String, String, i64)> = sqlx::query_as(
+            "SELECT username, role, client_name, expires_at FROM sessions WHERE token = ? AND expires_at > ?",
+        )
+        .bind(token)
+        .bind(now as i64)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten();
+        if let Some((username, role_str, client_name, exp)) = row {
+            let role = if role_str == "admin" { Role::Admin } else { Role::User };
+            let session = Session {
+                username,
+                role,
+                client_name,
+                expires_at: exp.max(0) as u64,
+            };
+            self.sessions.write().await.insert(token.to_string(), session.clone());
+            return Some(session);
         }
         None
     }

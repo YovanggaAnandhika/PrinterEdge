@@ -14,6 +14,7 @@ public:
     void connectTo(const QString& host, quint16 port);
     bool checkUsername(const QString& username, bool& existsOut, QString& errorOut);
     bool login(const QString& username, const QString& password, const QString& clientName, QString& errorOut);
+    bool restoreSession(const QString& host, quint16 port, const QString& token, const QString& username);
     bool changePassword(const QString& currentPw, const QString& newPw, QString& errorOut);
     bool listAccounts(QVector<AccountItem>& out, QString& errorOut);
     bool createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut);

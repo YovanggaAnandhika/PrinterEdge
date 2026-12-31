@@ -51,6 +51,25 @@ bool AuthRepository::login(const QString& username, const QString& password, con
     return true;
 }
 
+bool AuthRepository::verifyToken(const QString& token, bool& validOut, bool& isAdminOut) {
+    validOut = false;
+    isAdminOut = false;
+    auto* stub = channel_->authStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    printedge::auth::VerifyRequest req;
+    req.set_token(token.toStdString());
+
+    printedge::auth::VerifyResponse resp;
+    const auto st = stub->Verify(&ctx, req, &resp);
+    if (!st.ok()) return false;
+
+    validOut = resp.valid();
+    isAdminOut = (resp.role() == printedge::auth::ROLE_ADMIN);
+    return true;
+}
+
 bool AuthRepository::changePassword(const QString& currentPw, const QString& newPw, QString& errorOut) {
     auto* stub = channel_->authStub();
     if (!stub) return false;

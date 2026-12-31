@@ -12,6 +12,7 @@ public:
 
     bool checkUsername(const QString& username, bool& existsOut, QString& errorOut);
     bool login(const QString& username, const QString& password, const QString& clientName, LoginResult& out, QString& errorOut);
+    bool verifyToken(const QString& token, bool& validOut, bool& isAdminOut);
     bool changePassword(const QString& currentPw, const QString& newPw, QString& errorOut);
     bool listAccounts(QVector<AccountItem>& out, QString& errorOut);
     bool createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut);
