@@ -15,25 +15,35 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    auto* body = new QWidget(this);
-    auto* bodyLay = new QVBoxLayout(body);
-    bodyLay->setContentsMargins(28, 20, 28, 24);
-    bodyLay->setSpacing(18);
-
-    auto* hCol = new QVBoxLayout();
+    auto* pageHead = new QFrame(this);
+    pageHead->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    auto* hCol = new QVBoxLayout(pageHead);
+    hCol->setContentsMargins(28, 16, 28, 14);
     hCol->setSpacing(2);
-    auto* hTitle = new QLabel(QStringLiteral("Profil"), body);
+    auto* hTitle = new QLabel(QStringLiteral("Profil"), pageHead);
     hTitle->setObjectName(QStringLiteral("PageTitle"));
-    auto* hSub = new QLabel(QStringLiteral("Akun & Keamanan PIN"), body);
+    auto* hSub = new QLabel(QStringLiteral("Akun & Keamanan PIN"), pageHead);
     hSub->setObjectName(QStringLiteral("PageSub"));
     hCol->addWidget(hTitle);
     hCol->addWidget(hSub);
-    bodyLay->addLayout(hCol);
+    root->addWidget(pageHead);
 
-    // User header row
-    auto* userRow = new QHBoxLayout();
+    auto* body = new QWidget(this);
+    body->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
+    auto* bodyLay = new QVBoxLayout(body);
+    bodyLay->setContentsMargins(0, 0, 0, 0);
+    bodyLay->setSpacing(0);
+
+    // User header row (edge-to-edge)
+    auto* userRowFrame = new QFrame(body);
+    userRowFrame->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+        "QFrame QLabel { background: transparent; border: none; }"));
+    auto* userRow = new QHBoxLayout(userRowFrame);
+    userRow->setContentsMargins(28, 18, 28, 18);
     userRow->setSpacing(14);
-    avatarLbl_ = new QLabel(QStringLiteral("U"), body);
+    avatarLbl_ = new QLabel(QStringLiteral("U"), userRowFrame);
     avatarLbl_->setObjectName(QStringLiteral("Avatar"));
     avatarLbl_->setFixedSize(48, 48);
     avatarLbl_->setAlignment(Qt::AlignCenter);
@@ -42,9 +52,9 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
 
     auto* infoCol = new QVBoxLayout();
     infoCol->setSpacing(2);
-    usernameLbl_ = new QLabel(QStringLiteral("user"), body);
+    usernameLbl_ = new QLabel(QStringLiteral("user"), userRowFrame);
     usernameLbl_->setObjectName(QStringLiteral("CardTitle"));
-    roleLbl_ = new QLabel(QStringLiteral("User"), body);
+    roleLbl_ = new QLabel(QStringLiteral("User"), userRowFrame);
     roleLbl_->setObjectName(QStringLiteral("CardMeta"));
     infoCol->addWidget(usernameLbl_);
     infoCol->addWidget(roleLbl_);
@@ -52,34 +62,36 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     userRow->addWidget(avatarLbl_);
     userRow->addLayout(infoCol);
     userRow->addStretch();
-    bodyLay->addLayout(userRow);
+    bodyLay->addWidget(userRowFrame);
 
-    // Self Change PIN Card
-    auto* pinCard = new QFrame(body);
-    pinCard->setObjectName(QStringLiteral("Card"));
-    auto* pcLay = new QVBoxLayout(pinCard);
-    pcLay->setContentsMargins(20, 18, 20, 18);
+    // Self Change PIN Section (edge-to-edge, no card)
+    auto* pinSection = new QFrame(body);
+    pinSection->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    auto* pcLay = new QVBoxLayout(pinSection);
+    pcLay->setContentsMargins(28, 20, 28, 20);
     pcLay->setSpacing(12);
 
-    auto* pcTitle = new QLabel(QStringLiteral("Ganti PIN Saya"), pinCard);
+    auto* pcTitle = new QLabel(QStringLiteral("Ganti PIN Saya"), pinSection);
     pcTitle->setObjectName(QStringLiteral("CardTitle"));
+    pcTitle->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
     pcLay->addWidget(pcTitle);
 
     auto* digitVal = new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{0,6}")), this);
 
     auto* formRow = new QHBoxLayout();
     formRow->setSpacing(10);
-    curPinEdit_ = new QLineEdit(pinCard);
+    curPinEdit_ = new QLineEdit(pinSection);
     curPinEdit_->setEchoMode(QLineEdit::Password);
     curPinEdit_->setValidator(digitVal);
     curPinEdit_->setPlaceholderText(QStringLiteral("PIN saat ini (6 digit)"));
 
-    newPinEdit_ = new QLineEdit(pinCard);
+    newPinEdit_ = new QLineEdit(pinSection);
     newPinEdit_->setEchoMode(QLineEdit::Password);
     newPinEdit_->setValidator(digitVal);
     newPinEdit_->setPlaceholderText(QStringLiteral("PIN baru (6 digit)"));
 
-    auto* saveBtn = new QPushButton(pinCard);
+    auto* saveBtn = new QPushButton(pinSection);
     saveBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
     saveBtn->setIcon(theme::makeIcon(theme::IconKind::Save, QColor(QStringLiteral("#FFFFFF"))));
     saveBtn->setIconSize(QSize(16, 16));
@@ -91,11 +103,11 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     formRow->addWidget(saveBtn);
     pcLay->addLayout(formRow);
 
-    statusLbl_ = new QLabel(pinCard);
+    statusLbl_ = new QLabel(pinSection);
     statusLbl_->setVisible(false);
     pcLay->addWidget(statusLbl_);
 
-    bodyLay->addWidget(pinCard);
+    bodyLay->addWidget(pinSection);
     bodyLay->addStretch();
     root->addWidget(body, 1);
 }

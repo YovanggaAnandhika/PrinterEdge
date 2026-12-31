@@ -13,20 +13,25 @@
 namespace printedge::ui::pages {
 
 namespace {
-QHBoxLayout* makeSettingRow(const QString& label, const QString& hint, QWidget* control, QWidget* parent) {
-    auto* row = new QHBoxLayout();
+QFrame* makeSettingRow(const QString& label, const QString& hint, QWidget* control, QWidget* parent) {
+    auto* rowFrame = new QFrame(parent);
+    rowFrame->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+        "QFrame QLabel { background: transparent; border: none; }"));
+    auto* row = new QHBoxLayout(rowFrame);
+    row->setContentsMargins(28, 18, 28, 18);
     row->setSpacing(16);
     auto* left = new QVBoxLayout();
     left->setSpacing(2);
-    auto* lbl = new QLabel(label, parent);
+    auto* lbl = new QLabel(label, rowFrame);
     lbl->setObjectName(QStringLiteral("CardTitle"));
-    auto* sub = new QLabel(hint, parent);
+    auto* sub = new QLabel(hint, rowFrame);
     sub->setObjectName(QStringLiteral("CardMeta"));
     left->addWidget(lbl);
     left->addWidget(sub);
     row->addLayout(left, 1);
     row->addWidget(control);
-    return row;
+    return rowFrame;
 }
 } // namespace
 
@@ -43,42 +48,50 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     root->setSpacing(0);
 
     auto* topWrap = new QWidget(this);
+    topWrap->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     auto* topLay = new QVBoxLayout(topWrap);
-    topLay->setContentsMargins(28, 16, 28, 12);
-    topLay->setSpacing(14);
+    topLay->setContentsMargins(0, 0, 0, 0);
+    topLay->setSpacing(0);
 
-    auto* hCol = new QVBoxLayout();
+    auto* pageHead = new QFrame(topWrap);
+    pageHead->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    auto* hCol = new QVBoxLayout(pageHead);
+    hCol->setContentsMargins(28, 16, 28, 14);
     hCol->setSpacing(2);
-    auto* hTitle = new QLabel(QStringLiteral("Konfigurasi"), topWrap);
+    auto* hTitle = new QLabel(QStringLiteral("Konfigurasi"), pageHead);
     hTitle->setObjectName(QStringLiteral("PageTitle"));
-    auto* hSub = new QLabel(QStringLiteral("Server & Database"), topWrap);
+    auto* hSub = new QLabel(QStringLiteral("Server & Database"), pageHead);
     hSub->setObjectName(QStringLiteral("PageSub"));
     hCol->addWidget(hTitle);
     hCol->addWidget(hSub);
-    topLay->addLayout(hCol);
+    topLay->addWidget(pageHead);
 
     viewStack_ = new QStackedWidget(topWrap);
 
-    // View 0: Locked / Offline State
+    // View 0: Locked / Offline State (edge-to-edge)
     auto* lockedPage = new QWidget(viewStack_);
     auto* lockedLay = new QVBoxLayout(lockedPage);
-    lockedLay->setContentsMargins(0, 24, 0, 0);
-    auto* lockedCard = new QFrame(lockedPage);
-    lockedCard->setObjectName(QStringLiteral("Card"));
-    auto* lcLay = new QVBoxLayout(lockedCard);
-    lcLay->setContentsMargins(24, 28, 24, 28);
-    lcLay->setSpacing(6);
-    lockedTitle_ = new QLabel(QStringLiteral("Akses Admin Diperlukan"), lockedCard);
+    lockedLay->setContentsMargins(0, 0, 0, 0);
+    lockedLay->setSpacing(0);
+    auto* lockedRow = new QFrame(lockedPage);
+    lockedRow->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+        "QFrame QLabel { background: transparent; border: none; }"));
+    auto* lcLay = new QVBoxLayout(lockedRow);
+    lcLay->setContentsMargins(28, 22, 28, 22);
+    lcLay->setSpacing(4);
+    lockedTitle_ = new QLabel(QStringLiteral("Akses Admin Diperlukan"), lockedRow);
     lockedTitle_->setObjectName(QStringLiteral("CardTitle"));
-    lockedSub_ = new QLabel(QStringLiteral("Hubungkan dengan password Admin di halaman Pindai."), lockedCard);
+    lockedSub_ = new QLabel(QStringLiteral("Hubungkan dengan password Admin di halaman Pindai."), lockedRow);
     lockedSub_->setObjectName(QStringLiteral("CardMeta"));
     lcLay->addWidget(lockedTitle_);
     lcLay->addWidget(lockedSub_);
-    lockedLay->addWidget(lockedCard);
+    lockedLay->addWidget(lockedRow);
     lockedLay->addStretch();
     viewStack_->addWidget(lockedPage);
 
-    // View 1: Admin Tabbed Settings (non-eliding, horizontal-scrollable)
+    // View 1: Admin Tabbed Settings (edge-to-edge, non-eliding)
     auto* tabs = new QTabWidget(viewStack_);
     tabs->tabBar()->setElideMode(Qt::ElideNone);
     tabs->tabBar()->setExpanding(false);
@@ -87,32 +100,26 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     // Tab 1: Umum
     auto* tabGeneral = new QWidget(tabs);
     auto* genScroll = new QScrollArea(tabGeneral);
+    genScroll->setFrameShape(QFrame::NoFrame);
     genScroll->setWidgetResizable(true);
     auto* genContent = new QWidget(genScroll);
-    genContent->setObjectName(QStringLiteral("ScrollContent"));
+    genContent->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     auto* genBody = new QVBoxLayout(genContent);
-    genBody->setContentsMargins(0, 12, 0, 12);
-    genBody->setSpacing(14);
+    genBody->setContentsMargins(0, 0, 0, 0);
+    genBody->setSpacing(0);
 
-    auto* srvCard = new QFrame(genContent);
-    srvCard->setObjectName(QStringLiteral("Card"));
-    auto* srvLay = new QVBoxLayout(srvCard);
-    srvLay->setContentsMargins(20, 18, 20, 18);
-    srvLay->setSpacing(16);
-
-    serverNameEdit_ = new QLineEdit(srvCard);
+    serverNameEdit_ = new QLineEdit(genContent);
     serverNameEdit_->setFixedWidth(220);
-    idleSpin_ = new QSpinBox(srvCard);
+    idleSpin_ = new QSpinBox(genContent);
     idleSpin_->setButtonSymbols(QAbstractSpinBox::NoButtons);
     idleSpin_->setRange(10, 3600);
     idleSpin_->setSuffix(QStringLiteral(" detik"));
     idleSpin_->setFixedWidth(120);
 
-    srvLay->addLayout(makeSettingRow(
-        QStringLiteral("Nama Server"), QStringLiteral("Identitas mDNS di jaringan"), serverNameEdit_, srvCard));
-    srvLay->addLayout(makeSettingRow(
-        QStringLiteral("Batas Idle USB"), QStringLiteral("Auto-release lock Virtual USB"), idleSpin_, srvCard));
-    genBody->addWidget(srvCard);
+    genBody->addWidget(makeSettingRow(
+        QStringLiteral("Nama Server"), QStringLiteral("Identitas mDNS di jaringan"), serverNameEdit_, genContent));
+    genBody->addWidget(makeSettingRow(
+        QStringLiteral("Batas Idle USB"), QStringLiteral("Auto-release lock Virtual USB"), idleSpin_, genContent));
     genBody->addStretch();
     genScroll->setWidget(genContent);
 
@@ -124,12 +131,13 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     // Tab 2: Printer & Lock
     auto* tabPrinters = new QWidget(tabs);
     auto* prScroll = new QScrollArea(tabPrinters);
+    prScroll->setFrameShape(QFrame::NoFrame);
     prScroll->setWidgetResizable(true);
     auto* prContent = new QWidget(prScroll);
-    prContent->setObjectName(QStringLiteral("ScrollContent"));
+    prContent->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     rulesLayout_ = new QVBoxLayout(prContent);
-    rulesLayout_->setContentsMargins(0, 12, 0, 12);
-    rulesLayout_->setSpacing(10);
+    rulesLayout_->setContentsMargins(0, 0, 0, 0);
+    rulesLayout_->setSpacing(0);
     prScroll->setWidget(prContent);
     auto* tabPrLay = new QVBoxLayout(tabPrinters);
     tabPrLay->setContentsMargins(0, 0, 0, 0);
@@ -139,23 +147,25 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     // Tab 3: Database & Log
     auto* tabDb = new QWidget(tabs);
     auto* dbLay = new QVBoxLayout(tabDb);
-    dbLay->setContentsMargins(0, 12, 0, 12);
-    dbLay->setSpacing(12);
+    dbLay->setContentsMargins(0, 0, 0, 0);
+    dbLay->setSpacing(0);
 
-    auto* dbCard = new QFrame(tabDb);
-    dbCard->setObjectName(QStringLiteral("Card"));
-    auto* dbRow = new QHBoxLayout(dbCard);
-    dbRow->setContentsMargins(16, 12, 16, 12);
-    dbRow->setSpacing(10);
+    auto* dbBar = new QFrame(tabDb);
+    dbBar->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"
+        "QFrame QLabel { background: transparent; border: none; }"));
+    auto* dbRow = new QHBoxLayout(dbBar);
+    dbRow->setContentsMargins(28, 12, 28, 12);
+    dbRow->setSpacing(16);
 
-    dbDriverPill_ = new QLabel(QStringLiteral("sqlite"), dbCard);
-    dbDriverPill_->setObjectName(QStringLiteral("PillBlue"));
-    dbMigPill_ = new QLabel(QStringLiteral("Migrasi: 0"), dbCard);
-    dbMigPill_->setObjectName(QStringLiteral("PillGreen"));
-    dbLogPill_ = new QLabel(QStringLiteral("Log: 0"), dbCard);
-    dbLogPill_->setObjectName(QStringLiteral("PillMuted"));
+    dbDriverPill_ = new QLabel(QStringLiteral("Driver: sqlite"), dbBar);
+    dbDriverPill_->setStyleSheet(QStringLiteral("font-size: 12px; font-weight: 600; color: #1D4ED8;"));
+    dbMigPill_ = new QLabel(QStringLiteral("Migrasi: 0"), dbBar);
+    dbMigPill_->setStyleSheet(QStringLiteral("font-size: 12px; font-weight: 600; color: #059669;"));
+    dbLogPill_ = new QLabel(QStringLiteral("Log: 0"), dbBar);
+    dbLogPill_->setStyleSheet(QStringLiteral("font-size: 12px; font-weight: 600; color: #64748B;"));
 
-    auto* seedBtn = new QPushButton(dbCard);
+    auto* seedBtn = new QPushButton(dbBar);
     seedBtn->setObjectName(QStringLiteral("IconBtn"));
     seedBtn->setIcon(theme::makeIcon(theme::IconKind::Refresh));
     seedBtn->setIconSize(QSize(16, 16));
@@ -167,15 +177,16 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     dbRow->addWidget(dbLogPill_);
     dbRow->addStretch();
     dbRow->addWidget(seedBtn);
-    dbLay->addWidget(dbCard);
+    dbLay->addWidget(dbBar);
 
     auto* logsScroll = new QScrollArea(tabDb);
+    logsScroll->setFrameShape(QFrame::NoFrame);
     logsScroll->setWidgetResizable(true);
     auto* logsContent = new QWidget(logsScroll);
-    logsContent->setObjectName(QStringLiteral("ScrollContent"));
+    logsContent->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     logsLayout_ = new QVBoxLayout(logsContent);
     logsLayout_->setContentsMargins(0, 0, 0, 0);
-    logsLayout_->setSpacing(8);
+    logsLayout_->setSpacing(0);
     logsScroll->setWidget(logsContent);
     dbLay->addWidget(logsScroll, 1);
 
@@ -249,33 +260,43 @@ void ConfigPage::rebuildRuleCards() {
     }
 
     if (printers_.isEmpty()) {
-        auto* empty = new QLabel(QStringLiteral("Tidak ada printer USB."), this);
+        auto* emptyRow = new QFrame(this);
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        auto* lay = new QHBoxLayout(emptyRow);
+        lay->setContentsMargins(28, 20, 28, 20);
+        auto* empty = new QLabel(QStringLiteral("Tidak ada printer USB."), emptyRow);
         empty->setObjectName(QStringLiteral("CardMeta"));
-        rulesLayout_->addWidget(empty);
+        lay->addWidget(empty);
+        rulesLayout_->addWidget(emptyRow);
         rulesLayout_->addStretch();
         return;
     }
 
     for (const auto& p : printers_) {
-        auto* card = new QFrame(this);
-        card->setObjectName(QStringLiteral("Card"));
-        auto* row = new QHBoxLayout(card);
-        row->setContentsMargins(14, 10, 14, 10);
-        row->setSpacing(10);
+        auto* rowFrame = new QFrame(this);
+        rowFrame->setStyleSheet(QStringLiteral(
+            "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+            "QFrame QLabel { background: transparent; border: none; }"));
+        auto* row = new QHBoxLayout(rowFrame);
+        row->setContentsMargins(28, 14, 28, 14);
+        row->setSpacing(12);
 
-        auto* aliasEdit = new QLineEdit(p.alias.isEmpty() ? p.product : p.alias, card);
-        auto* modeCombo = new QComboBox(card);
+        auto* aliasEdit = new QLineEdit(p.alias.isEmpty() ? p.product : p.alias, rowFrame);
+        auto* modeCombo = new QComboBox(rowFrame);
         modeCombo->addItems({QStringLiteral("Virtual USB"), QStringLiteral("Network")});
         modeCombo->setCurrentIndex(p.isVirtualUsb ? 0 : 1);
 
-        auto* lockLbl = new QLabel(p.locked ? p.lockedBy : QStringLiteral("Free"), card);
-        lockLbl->setObjectName(p.locked ? QStringLiteral("PillAmber") : QStringLiteral("PillGreen"));
+        auto* lockLbl = new QLabel(
+            p.locked ? QStringLiteral("● Terkunci: %1").arg(p.lockedBy) : QStringLiteral("● Bebas"), rowFrame);
+        lockLbl->setStyleSheet(p.locked
+            ? QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;")
+            : QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
 
-        auto* kickBtn = new QPushButton(card);
+        auto* kickBtn = new QPushButton(rowFrame);
         kickBtn->setObjectName(QStringLiteral("IconDangerBtn"));
         kickBtn->setIcon(theme::makeIcon(theme::IconKind::Detach, QColor(QStringLiteral("#DC2626"))));
         kickBtn->setIconSize(QSize(15, 15));
-        kickBtn->setToolTip(QStringLiteral("Kick Lock"));
+        kickBtn->setToolTip(QStringLiteral("Paksa Lepas Lock USB (Kick)"));
         kickBtn->setEnabled(p.locked);
         connect(kickBtn, &QPushButton::clicked, this, [this, id = p.id, lockLbl, kickBtn]() {
             QString err;
@@ -283,8 +304,8 @@ void ConfigPage::rebuildRuleCards() {
                 setStatus(err, true);
                 return;
             }
-            lockLbl->setText(QStringLiteral("Free"));
-            lockLbl->setObjectName(QStringLiteral("PillGreen"));
+            lockLbl->setText(QStringLiteral("● Bebas"));
+            lockLbl->setStyleSheet(QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
             kickBtn->setEnabled(false);
             setStatus(QStringLiteral("Lock dilepas."));
         });
@@ -293,7 +314,7 @@ void ConfigPage::rebuildRuleCards() {
         row->addWidget(modeCombo, 1);
         row->addWidget(lockLbl);
         row->addWidget(kickBtn);
-        rulesLayout_->addWidget(card);
+        rulesLayout_->addWidget(rowFrame);
 
         ruleWidgets_.append(RuleWidgets{p.id, aliasEdit, modeCombo});
     }
@@ -304,7 +325,7 @@ void ConfigPage::refreshDbAndLogs() {
     printedge::services::admin::DbStatusData db;
     QString err;
     if (adminService_->getDbStatus(db, err)) {
-        dbDriverPill_->setText(db.driver);
+        dbDriverPill_->setText(QStringLiteral("Driver: %1").arg(db.driver));
         dbMigPill_->setText(QStringLiteral("Migrasi: %1").arg(db.migrationsApplied));
         dbLogPill_->setText(QStringLiteral("Log: %1").arg(db.totalLogs));
     }
@@ -318,23 +339,33 @@ void ConfigPage::refreshDbAndLogs() {
     QVector<printedge::services::logs::PrintLogItem> logs;
     if (logService_->listLogs(20, logs, err) && !logs.isEmpty()) {
         for (const auto& l : logs) {
-            auto* card = new QFrame(this);
-            card->setObjectName(QStringLiteral("Card"));
-            auto* row = new QHBoxLayout(card);
-            row->setContentsMargins(14, 10, 14, 10);
+            auto* rowFrame = new QFrame(this);
+            rowFrame->setStyleSheet(QStringLiteral(
+                "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+                "QFrame QLabel { background: transparent; border: none; }"));
+            auto* row = new QHBoxLayout(rowFrame);
+            row->setContentsMargins(28, 12, 28, 12);
             auto* info = new QLabel(
-                QStringLiteral("%1 · %2 (%3 B)").arg(l.printerId, l.clientName).arg(l.bytesCount), card);
+                QStringLiteral("%1 · %2 (%3 B)").arg(l.printerId, l.clientName).arg(l.bytesCount), rowFrame);
             info->setObjectName(QStringLiteral("CardMeta"));
-            auto* st = new QLabel(l.status, card);
-            st->setObjectName(l.status == QStringLiteral("ok") ? QStringLiteral("PillGreen") : QStringLiteral("PillAmber"));
+            const bool ok = (l.status == QStringLiteral("ok"));
+            auto* st = new QLabel(ok ? QStringLiteral("● ok") : QStringLiteral("● %1").arg(l.status), rowFrame);
+            st->setStyleSheet(ok
+                ? QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;")
+                : QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;"));
             row->addWidget(info, 1);
             row->addWidget(st);
-            logsLayout_->addWidget(card);
+            logsLayout_->addWidget(rowFrame);
         }
     } else {
-        auto* empty = new QLabel(QStringLiteral("Belum ada log cetak."), this);
+        auto* emptyRow = new QFrame(this);
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        auto* lay = new QHBoxLayout(emptyRow);
+        lay->setContentsMargins(28, 18, 28, 18);
+        auto* empty = new QLabel(QStringLiteral("Belum ada log cetak."), emptyRow);
         empty->setObjectName(QStringLiteral("CardMeta"));
-        logsLayout_->addWidget(empty);
+        lay->addWidget(empty);
+        logsLayout_->addWidget(emptyRow);
     }
     logsLayout_->addStretch();
 }
