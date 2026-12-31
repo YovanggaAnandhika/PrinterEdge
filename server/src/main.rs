@@ -46,7 +46,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let admin_service = AdminServiceImpl::new(AdminConfigRepository::new(pool, usb_registry.clone()));
 
     let server_name = admin_service.get_config().await.server_name;
-    let mdns = MdnsBroadcaster::start(&server_name, grpc_port).ok();
+    let mdns = MdnsBroadcaster::start(&server_name, grpc_port)
+        .ok()
+        .map(std::sync::Arc::new);
 
     let watch_registry = usb_registry.clone();
     tokio::spawn(async move {
@@ -58,7 +60,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         app::infra::device::host::run_lease_reaper(reaper_registry).await;
     });
 
-    if let Some(broadcaster) = mdns {
+    if let Some(broadcaster) = mdns.clone() {
         let count_registry = usb_registry.clone();
         tokio::spawn(async move {
             let mut rx = count_registry.subscribe();
@@ -72,14 +74,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let addr: SocketAddr = format!("0.0.0.0:{grpc_port}").parse()?;
     info!("PrintEdge server '{}' starting on {} (SQLite ready)", server_name, addr);
 
-    app::infra::transport::serve(
-        addr,
-        auth_service,
-        printer_service,
-        usb_service,
-        admin_service,
-        log_service,
-    )
-    .await?;
+    tokio::select! {
+        res = app::infra::transport::serve(
+            addr,
+            auth_service,
+            printer_service,
+            usb_service,
+            admin_service,
+            log_service,
+        ) => {
+            if let Some(broadcaster) = &mdns {
+                broadcaster.shutdown();
+            }
+            res?;
+        }
+        _ = tokio::signal::ctrl_c() => {
+            info!("Shutdown signal received, stopping mDNS...");
+            if let Some(broadcaster) = &mdns {
+                broadcaster.shutdown();
+            }
+        }
+    }
     Ok(())
 }

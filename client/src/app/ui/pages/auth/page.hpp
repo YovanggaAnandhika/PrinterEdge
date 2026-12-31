@@ -20,6 +20,7 @@ public:
     explicit AuthPage(QWidget* parent = nullptr);
 
     void upsertServer(const printedge::core::scan::DiscoveredServer& srv);
+    void markServerOffline(const QString& name, quint16 port);
     void resetToConnect();
     void proceedToPinStep();
     void setUsernameError(const QString& message);

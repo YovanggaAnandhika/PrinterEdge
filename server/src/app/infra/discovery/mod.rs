@@ -55,4 +55,10 @@ impl MdnsBroadcaster {
             Err(e) => warn!("mdns service info error: {e}"),
         }
     }
+
+    pub fn shutdown(&self) {
+        let fullname = format!("{}.{}", self.instance_name, SERVICE_TYPE);
+        let _ = self.daemon.unregister(&fullname);
+        let _ = self.daemon.shutdown();
+    }
 }

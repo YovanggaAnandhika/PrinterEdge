@@ -149,6 +149,8 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(sidebar_, &components::SidebarWidget::navSelected, this, &TrayWindow::switchPage);
     connect(scanner_, &printedge::core::scan::Scanner::serverDiscovered,
             authPage_, &pages::AuthPage::upsertServer);
+    connect(scanner_, &printedge::core::scan::Scanner::serverLost,
+            authPage_, &pages::AuthPage::markServerOffline);
     connect(authPage_, &pages::AuthPage::scanRequested,
             scanner_, &printedge::core::scan::Scanner::scanNow);
     connect(authPage_, &pages::AuthPage::checkUsernameRequested,

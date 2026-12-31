@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QHostAddress>
 #include <QObject>
 #include <QTimer>
@@ -25,6 +26,7 @@ public:
 
 signals:
     void serverDiscovered(const DiscoveredServer& server);
+    void serverLost(const QString& name, quint16 port);
 
 private slots:
     void onReadyRead();
@@ -36,6 +38,7 @@ private:
 
     QUdpSocket* socket_ = nullptr;
     QTimer* timer_ = nullptr;
+    QHash<QString, qint64> lastSeenMs_;
 };
 
 } // namespace printedge::core::scan

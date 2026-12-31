@@ -1,6 +1,7 @@
 #include "app/infra/discovery/scanner.hpp"
 
 #include <QDataStream>
+#include <QDateTime>
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
 #include <QtEndian>
@@ -38,6 +39,18 @@ void Scanner::start() {
 }
 
 void Scanner::scanNow() {
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    for (auto it = lastSeenMs_.begin(); it != lastSeenMs_.end();) {
+        if (nowMs - it.value() > 6000) {
+            const QString key = it.key();
+            const QString name = key.section(':', 0, -2);
+            const quint16 port = key.section(':', -1).toUShort();
+            it = lastSeenMs_.erase(it);
+            emit serverLost(name, port);
+        } else {
+            ++it;
+        }
+    }
     socket_->writeDatagram(buildPtrQuery(kServiceType), kMdnsAddr, kMdnsPort);
 }
 
@@ -113,6 +126,7 @@ void Scanner::parsePacket(const QByteArray& data, const QHostAddress& sender) {
     DiscoveredServer found;
     found.host = sender.toString();
     bool matchedService = false;
+    bool isGoodbye = false;
 
     const int totalRr = anCount + nsCount + arCount;
     for (int i = 0; i < totalRr && offset + 10 <= data.size(); ++i) {
@@ -120,6 +134,7 @@ void Scanner::parsePacket(const QByteArray& data, const QHostAddress& sender) {
         if (offset + 10 > data.size()) break;
 
         const quint16 rrType = qFromBigEndian<quint16>(reinterpret_cast<const uchar*>(data.constData() + offset));
+        const quint32 rrTtl = qFromBigEndian<quint32>(reinterpret_cast<const uchar*>(data.constData() + offset + 4));
         const quint16 rdLen = qFromBigEndian<quint16>(reinterpret_cast<const uchar*>(data.constData() + offset + 8));
         offset += 10;
         if (offset + rdLen > data.size()) break;
@@ -129,9 +144,11 @@ void Scanner::parsePacket(const QByteArray& data, const QHostAddress& sender) {
             const QString instance = readDnsName(data, rOffset);
             found.name = instance.section('.', 0, 0);
             matchedService = true;
+            if (rrTtl == 0) isGoodbye = true;
         } else if (rrType == 33 && rdLen >= 6 && name.contains(kServiceType, Qt::CaseInsensitive)) {
             found.port = qFromBigEndian<quint16>(reinterpret_cast<const uchar*>(data.constData() + offset + 4));
             matchedService = true;
+            if (rrTtl == 0) isGoodbye = true;
         } else if (rrType == 1 && rdLen == 4 && matchedService) {
             const quint32 ip = qFromBigEndian<quint32>(reinterpret_cast<const uchar*>(data.constData() + offset));
             found.host = QHostAddress(ip).toString();
@@ -152,7 +169,14 @@ void Scanner::parsePacket(const QByteArray& data, const QHostAddress& sender) {
 
     if (matchedService) {
         if (found.name.isEmpty()) found.name = found.host;
-        emit serverDiscovered(found);
+        const QString key = QStringLiteral("%1:%2").arg(found.name).arg(found.port);
+        if (isGoodbye) {
+            lastSeenMs_.remove(key);
+            emit serverLost(found.name, found.port);
+        } else {
+            lastSeenMs_[key] = QDateTime::currentMSecsSinceEpoch();
+            emit serverDiscovered(found);
+        }
     }
 }
 

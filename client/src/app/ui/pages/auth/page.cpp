@@ -376,6 +376,19 @@ void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) 
     rebuildServerCards();
 }
 
+void AuthPage::markServerOffline(const QString& name, quint16 port) {
+    bool changed = false;
+    for (auto& existing : servers_) {
+        if (existing.name == name && existing.port == port && existing.online) {
+            existing.online = false;
+            changed = true;
+        }
+    }
+    if (changed) {
+        rebuildServerCards();
+    }
+}
+
 void AuthPage::rebuildServerCards() {
     countPill_->setText(QStringLiteral("%1 Server").arg(servers_.size()));
     while (cardsLayout_->count() > 0) {
