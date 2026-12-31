@@ -31,6 +31,13 @@ pub async fn run_with_mode(pool: &SqlitePool, demo: bool) -> Result<(), String> 
         .await
         .map_err(|e| format!("seed admin account failed: {e}"))?;
 
+    sqlx::query(
+        "INSERT OR IGNORE INTO printers (printer_id, alias, mode) VALUES ('virtual:pdf:001', 'PDF Printer', 'network')",
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| format!("seed virtual pdf printer failed: {e}"))?;
+
     if demo {
         sqlx::query(
             "INSERT OR IGNORE INTO printers (printer_id, alias, mode) VALUES ('04b8:demo:001', 'Epson Kasir Demo', 'virtual_usb')",

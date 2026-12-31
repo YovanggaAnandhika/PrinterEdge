@@ -9,6 +9,10 @@ const USB_CLASS_PRINTER: u8 = 0x07;
 const EPSON_VENDOR_ID: u16 = 0x04b8;
 
 pub async fn run(registry: UsbRegistry) {
+    registry
+        .upsert(default_pdf_printer(), EventKind::Connected)
+        .await;
+
     let mut tracked: HashMap<String, UsbPrinter> = HashMap::new();
     refresh_all(&registry, &mut tracked).await;
 
@@ -142,4 +146,19 @@ fn resolve_sysfs_bus_id(bus_num: u8, dev_num: u8) -> Option<String> {
 #[cfg(not(target_os = "linux"))]
 fn resolve_sysfs_bus_id(_bus_num: u8, _dev_num: u8) -> Option<String> {
     None
+}
+
+fn default_pdf_printer() -> UsbPrinter {
+    UsbPrinter {
+        id: "virtual:pdf:001".to_string(),
+        vendor_id: 0x0000,
+        product_id: 0x0001,
+        serial: "PDF-001".to_string(),
+        manufacturer: "PrintEdge".to_string(),
+        product: "PDF Printer".to_string(),
+        bus_id: "virtual-pdf".to_string(),
+        locked_by: None,
+        lease_expires_at: 0,
+        raw_port: 9199,
+    }
 }
