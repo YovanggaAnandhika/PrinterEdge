@@ -32,11 +32,46 @@ TrayWindow::TrayWindow(QWidget* parent)
     resize(900, 560);
     setStyleSheet(theme::appStyleSheet());
 
+    auto makeAppFooter = [](QWidget* parent) -> QFrame* {
+        auto* footer = new QFrame(parent);
+        footer->setObjectName(QStringLiteral("AppFooter"));
+        footer->setFixedHeight(44);
+        footer->setStyleSheet(QStringLiteral(
+            "QFrame#AppFooter { background-color: #FFFFFF; border: none; border-top: 1px solid #E2E8F0; border-radius: 0px; }"));
+        auto* footLay = new QHBoxLayout(footer);
+        footLay->setContentsMargins(24, 0, 24, 0);
+        footLay->setSpacing(12);
+
+        auto* verLbl = new QLabel(QStringLiteral("PrintEdge v0.1.0"), footer);
+        verLbl->setStyleSheet(QStringLiteral("background: transparent; border: none; color: #64748B; font-size: 12px; font-weight: 500;"));
+
+        auto* authorBtn = new QPushButton(QStringLiteral("By Yovangga Anandhika"), footer);
+        authorBtn->setCursor(Qt::PointingHandCursor);
+        authorBtn->setToolTip(QStringLiteral("https://github.com/YovanggaAnandhika"));
+        authorBtn->setStyleSheet(QStringLiteral(
+            "QPushButton { background: transparent; border: none; color: #475569; font-size: 12px; font-weight: 600; padding: 4px 0px; }"
+            "QPushButton:hover { color: #2563EB; }"));
+        QObject::connect(authorBtn, &QPushButton::clicked, footer, []() {
+            QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/YovanggaAnandhika")));
+        });
+
+        footLay->addWidget(verLbl);
+        footLay->addStretch();
+        footLay->addWidget(authorBtn);
+        return footer;
+    };
+
     rootStack_ = new QStackedWidget(this);
     rootStack_->setObjectName(QStringLiteral("RootShell"));
 
-    authPage_ = new pages::AuthPage(rootStack_);
-    rootStack_->addWidget(authPage_);
+    auto* authContainer = new QWidget(rootStack_);
+    auto* authLay = new QVBoxLayout(authContainer);
+    authLay->setContentsMargins(0, 0, 0, 0);
+    authLay->setSpacing(0);
+    authPage_ = new pages::AuthPage(authContainer);
+    authLay->addWidget(authPage_, 1);
+    authLay->addWidget(makeAppFooter(authContainer));
+    rootStack_->addWidget(authContainer);
 
     auto* shell = new QWidget(rootStack_);
     shell->setObjectName(QStringLiteral("RootShell"));
@@ -78,7 +113,12 @@ TrayWindow::TrayWindow(QWidget* parent)
     navGroup_->setExclusive(true);
 
     auto* sidebarTextWidgets = new QVector<QWidget*>();
-    auto* navRows = new QVector<QHBoxLayout*>();
+    struct NavItemRef {
+        QHBoxLayout* row = nullptr;
+        QLabel* ico = nullptr;
+        theme::IconKind kind;
+    };
+    auto* navItems = new QVector<NavItemRef>();
 
     auto makeGroupTitle = [&](const QString& text) {
         auto* lbl = new QLabel(text.toUpper(), sidebar);
@@ -123,7 +163,7 @@ TrayWindow::TrayWindow(QWidget* parent)
 
         sidebarTextWidgets->append(titleLbl);
         sidebarTextWidgets->append(subLbl);
-        navRows->append(row);
+        navItems->append(NavItemRef{row, ico, kind});
 
         navGroup_->addButton(btn, idx);
         sideLay->addWidget(btn);
@@ -201,6 +241,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     stack_->addWidget(printerDetailPage_);  // 4
 
     rightLay->addWidget(stack_, 1);
+    rightLay->addWidget(makeAppFooter(rightPane));
 
     splitter->addWidget(sidebar);
     splitter->addWidget(rightPane);
@@ -208,7 +249,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     splitter->setStretchFactor(1, 1);
     splitter->setSizes({196, 704});
 
-    connect(splitter, &QSplitter::splitterMoved, this, [this, sidebar, sidebarTextWidgets, navRows](int, int) {
+    connect(splitter, &QSplitter::splitterMoved, this, [this, sidebar, sidebarTextWidgets, navItems](int, int) {
         const bool compact = sidebar->width() < 130;
         brandTitle_->setText(compact ? QStringLiteral("PE") : QStringLiteral("Printer Edge"));
         brandTitle_->setAlignment(compact ? Qt::AlignCenter : Qt::AlignLeft);
@@ -216,49 +257,20 @@ TrayWindow::TrayWindow(QWidget* parent)
         for (QWidget* w : *sidebarTextWidgets) {
             w->setVisible(!compact);
         }
-        for (QHBoxLayout* r : *navRows) {
-            r->setContentsMargins(compact ? 0 : 16, 10, compact ? 0 : 14, 10);
-            r->setSpacing(compact ? 0 : 12);
+        for (const auto& item : *navItems) {
+            item.row->setContentsMargins(compact ? 0 : 16, 10, compact ? 0 : 14, 10);
+            item.row->setSpacing(compact ? 0 : 12);
+            item.row->setStretch(0, compact ? 1 : 0);
+            item.row->setStretch(1, compact ? 0 : 1);
+            const int sz = compact ? 24 : 18;
+            item.ico->setPixmap(theme::makeIcon(item.kind, QColor(QStringLiteral("#475569"))).pixmap(sz, sz));
         }
     });
 
     root->addWidget(splitter, 1);
     rootStack_->addWidget(shell);
 
-    auto* centralContainer = new QWidget(this);
-    auto* centralLay = new QVBoxLayout(centralContainer);
-    centralLay->setContentsMargins(0, 0, 0, 0);
-    centralLay->setSpacing(0);
-    centralLay->addWidget(rootStack_, 1);
-
-    auto* footer = new QFrame(centralContainer);
-    footer->setObjectName(QStringLiteral("AppFooter"));
-    footer->setFixedHeight(44);
-    footer->setStyleSheet(QStringLiteral(
-        "QFrame#AppFooter { background-color: #FFFFFF; border: none; border-top: 1px solid #E2E8F0; border-radius: 0px; }"));
-    auto* footLay = new QHBoxLayout(footer);
-    footLay->setContentsMargins(24, 0, 24, 0);
-    footLay->setSpacing(12);
-
-    auto* verLbl = new QLabel(QStringLiteral("PrintEdge v0.1.0"), footer);
-    verLbl->setStyleSheet(QStringLiteral("background: transparent; border: none; color: #64748B; font-size: 12px; font-weight: 500;"));
-
-    auto* authorBtn = new QPushButton(QStringLiteral("By Yovangga Anandhika"), footer);
-    authorBtn->setCursor(Qt::PointingHandCursor);
-    authorBtn->setToolTip(QStringLiteral("https://github.com/YovanggaAnandhika"));
-    authorBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: transparent; border: none; color: #475569; font-size: 12px; font-weight: 600; padding: 4px 0px; }"
-        "QPushButton:hover { color: #2563EB; }"));
-    connect(authorBtn, &QPushButton::clicked, this, []() {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/YovanggaAnandhika")));
-    });
-
-    footLay->addWidget(verLbl);
-    footLay->addStretch();
-    footLay->addWidget(authorBtn);
-    centralLay->addWidget(footer);
-
-    setCentralWidget(centralContainer);
+    setCentralWidget(rootStack_);
 
     trayIcon_->setIcon(style()->standardIcon(QStyle::SP_DriveNetIcon));
     auto* trayMenu = new QMenu(this);
