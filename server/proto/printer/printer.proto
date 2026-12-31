@@ -8,4 +8,7 @@ service PrinterService {
   rpc ListPrinters(ListPrintersRequest) returns (ListPrintersResponse);
   rpc WatchStream(WatchRequest) returns (stream PrinterEvent);
   rpc PrintStream(stream PrintChunk) returns (stream PrintStatus);
+  rpc ListPdfOutputs(ListPdfOutputsRequest) returns (ListPdfOutputsResponse);
+  rpc DownloadPdf(DownloadPdfRequest) returns (DownloadPdfResponse);
+  rpc GetHardwareStatus(HardwareStatusRequest) returns (HardwareStatusResponse);
 }

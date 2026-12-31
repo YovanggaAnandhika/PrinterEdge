@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include "app/infra/device/tunnel.hpp"
 #include "app/services/usb/repositories.hpp"
@@ -19,6 +20,7 @@ private:
     core::grpcclient::GrpcChannel* channel_ = nullptr;
     UsbRepository repo_;
     core::link::UsbTunnelBridge tunnel_;
+    QHash<QString, QString> attachedBusIds_;
 };
 
 } // namespace printedge::services::usb

@@ -70,4 +70,28 @@ impl PrinterServiceImpl {
             .record(printer_id, client_name, bytes_count, status)
             .await;
     }
+
+    pub fn list_pdf_outputs(&self) -> Vec<crate::app::infra::device::spool::PdfFileEntry> {
+        crate::app::infra::device::spool::list_pdf_outputs()
+    }
+
+    pub fn read_pdf_output(&self, filename: &str) -> Result<Vec<u8>, String> {
+        crate::app::infra::device::spool::read_pdf_output(filename)
+    }
+
+    pub async fn hardware_status(
+        &self,
+        printer_id: &str,
+    ) -> Result<crate::app::infra::device::spool::HardwareStatus, String> {
+        let printer = self
+            .repo
+            .get(printer_id)
+            .await
+            .ok_or_else(|| "printer not found".to_string())?;
+        Ok(tokio::task::spawn_blocking(move || {
+            crate::app::infra::device::spool::query_hardware_status(&printer)
+        })
+        .await
+        .map_err(|e| format!("hardware status task error: {e}"))?)
+    }
 }

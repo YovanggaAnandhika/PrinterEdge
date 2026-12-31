@@ -371,6 +371,13 @@ void TrayWindow::onDisconnectClicked() {
 }
 
 void TrayWindow::onPrinterConnected(const printedge::services::printer::PrinterItem& item) {
+    if (printerService_->isNetworkPrinterInstalled(item)) {
+        installedPrinters_.insert(item.id);
+    } else {
+        installedPrinters_.remove(item.id);
+    }
+    printersPage_->setInstalledPrinters(installedPrinters_);
+
     for (auto& p : printers_) {
         if (p.id == item.id) {
             p = item;

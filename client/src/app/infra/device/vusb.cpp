@@ -65,4 +65,32 @@ bool VirtualUsb::detach(const QString& port, QString& errorOut) {
 #endif
 }
 
+bool VirtualUsb::findAttachedPort(const QString& busId, QString& portOut) {
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+    if (busId.isEmpty()) return false;
+    QProcess proc;
+    proc.start(QStringLiteral("usbip"), {QStringLiteral("port")});
+    QString err;
+    if (!runWithEventLoop(proc, 3000, err, QStringLiteral("usbip port failed"))) {
+        return false;
+    }
+    const QString out = QString::fromUtf8(proc.readAllStandardOutput());
+    QString currentPort;
+    for (const QString& line : out.split('\n')) {
+        const QString trimmed = line.trimmed();
+        if (trimmed.startsWith(QStringLiteral("Port "))) {
+            currentPort = trimmed.section(' ', 1, 1).remove(':');
+        } else if (!currentPort.isEmpty() && trimmed.contains(busId)) {
+            portOut = currentPort;
+            return true;
+        }
+    }
+    return false;
+#else
+    Q_UNUSED(busId);
+    Q_UNUSED(portOut);
+    return false;
+#endif
+}
+
 } // namespace printedge::core::link

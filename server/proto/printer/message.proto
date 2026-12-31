@@ -56,3 +56,34 @@ message PrintStatus {
   bool done = 4;
   string error = 5;
 }
+
+message PdfOutputInfo {
+  string filename = 1;
+  uint64 size_bytes = 2;
+  uint64 modified_unix = 3;
+}
+
+message ListPdfOutputsRequest {}
+
+message ListPdfOutputsResponse {
+  repeated PdfOutputInfo files = 1;
+}
+
+message DownloadPdfRequest {
+  string filename = 1;
+}
+
+message DownloadPdfResponse {
+  bytes data = 1;
+}
+
+message HardwareStatusRequest {
+  string printer_id = 1;
+}
+
+message HardwareStatusResponse {
+  bool online = 1;
+  bool paper_out = 2;
+  bool error = 3;
+  string summary = 4;
+}

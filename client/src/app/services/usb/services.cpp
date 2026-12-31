@@ -12,6 +12,7 @@ bool UsbService::attachVirtualUsb(const QString& printerId, const QString& clien
         return false;
     }
     busIdOut = res.busId;
+    attachedBusIds_[printerId] = res.busId;
     if (!tunnel_.start(channel_, printerId, errorOut)) {
         return false;
     }
@@ -19,8 +20,12 @@ bool UsbService::attachVirtualUsb(const QString& printerId, const QString& clien
 }
 
 bool UsbService::detachVirtualUsb(const QString& printerId, QString& errorOut) {
-    QString osErr;
-    core::link::VirtualUsb::detach(QStringLiteral("0"), osErr);
+    const QString busId = attachedBusIds_.take(printerId);
+    QString port;
+    if (core::link::VirtualUsb::findAttachedPort(busId, port)) {
+        QString osErr;
+        core::link::VirtualUsb::detach(port, osErr);
+    }
     tunnel_.stop();
     return repo_.detachRemote(printerId, errorOut);
 }

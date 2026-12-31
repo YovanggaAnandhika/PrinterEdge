@@ -43,12 +43,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let printer_service =
         PrinterServiceImpl::new(PrinterRepository::new(usb_registry.clone()), log_service.clone());
     let usb_service = UsbServiceImpl::new(UsbLockRepository::new(usb_registry.clone(), pool.clone()));
-    let admin_service = AdminServiceImpl::new(AdminConfigRepository::new(pool, usb_registry.clone()));
-
-    let server_name = admin_service.get_config().await.server_name;
+    let admin_repo = AdminConfigRepository::new(pool, usb_registry.clone());
+    let server_name = admin_repo.get_config().await.server_name;
     let mdns = MdnsBroadcaster::start(&server_name, grpc_port)
         .ok()
         .map(std::sync::Arc::new);
+    let admin_service = AdminServiceImpl::new(admin_repo, usb_registry.clone(), mdns.clone());
 
     let watch_registry = usb_registry.clone();
     tokio::spawn(async move {

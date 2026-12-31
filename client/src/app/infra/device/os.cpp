@@ -95,4 +95,30 @@ bool OsPrinter::unregisterNetworkPrinter(const QString& name, QString& errorOut)
 #endif
 }
 
+bool OsPrinter::isNetworkPrinterInstalled(const QString& name) {
+    QString sanitized = name;
+    sanitized.replace(' ', '_');
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+    QProcess proc;
+    proc.start(QStringLiteral("lpstat"), {QStringLiteral("-p"), sanitized});
+    if (!proc.waitForFinished(2000)) {
+        proc.kill();
+        return false;
+    }
+    return proc.exitCode() == 0;
+#elif defined(Q_OS_WIN)
+    const QString ps = QStringLiteral("Get-Printer -Name '%1' -ErrorAction Stop").arg(name);
+    QProcess proc;
+    proc.start(QStringLiteral("powershell"), {QStringLiteral("-NoProfile"), QStringLiteral("-Command"), ps});
+    if (!proc.waitForFinished(3000)) {
+        proc.kill();
+        return false;
+    }
+    return proc.exitCode() == 0;
+#else
+    Q_UNUSED(sanitized);
+    return false;
+#endif
+}
+
 } // namespace printedge::core::link

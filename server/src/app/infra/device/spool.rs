@@ -1,8 +1,23 @@
 use super::UsbPrinter;
-use nusb::transfer::RequestBuffer;
-use std::time::Duration;
+use nusb::transfer::{ControlIn, ControlType, Recipient, RequestBuffer};
+use std::time::{Duration, UNIX_EPOCH};
 
 const USB_CLASS_PRINTER: u8 = 0x07;
+
+#[derive(Debug, Clone)]
+pub struct HardwareStatus {
+    pub online: bool,
+    pub paper_out: bool,
+    pub error: bool,
+    pub summary: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct PdfFileEntry {
+    pub filename: String,
+    pub size_bytes: u64,
+    pub modified_unix: u64,
+}
 
 pub fn write_and_read(printer: &UsbPrinter, data: &[u8]) -> Result<Vec<u8>, String> {
     if printer.id == "virtual:pdf:001" {
@@ -94,6 +109,140 @@ fn write_virtual_pdf(data: &[u8]) -> Result<Vec<u8>, String> {
 
     std::fs::write(&path, out).map_err(|e| format!("write pdf failed: {e}"))?;
     Ok(format!("PDF saved: {}\n", path.display()).into_bytes())
+}
+
+pub fn list_pdf_outputs() -> Vec<PdfFileEntry> {
+    let dir = std::path::Path::new("pdfs");
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|s| s.to_str()) != Some("pdf") {
+            continue;
+        }
+        let Ok(meta) = entry.metadata() else { continue };
+        let modified_unix = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
+            out.push(PdfFileEntry {
+                filename: name.to_string(),
+                size_bytes: meta.len(),
+                modified_unix,
+            });
+        }
+    }
+    out.sort_by(|a, b| b.modified_unix.cmp(&a.modified_unix));
+    out
+}
+
+pub fn read_pdf_output(filename: &str) -> Result<Vec<u8>, String> {
+    if filename.is_empty()
+        || filename.contains("..")
+        || filename.contains('/')
+        || filename.contains('\\')
+        || !filename.ends_with(".pdf")
+    {
+        return Err("invalid pdf filename".to_string());
+    }
+    let path = std::path::Path::new("pdfs").join(filename);
+    std::fs::read(&path).map_err(|e| format!("read pdf failed: {e}"))
+}
+
+pub fn query_hardware_status(printer: &UsbPrinter) -> HardwareStatus {
+    if printer.id == "virtual:pdf:001" {
+        let ok = std::fs::create_dir_all("pdfs").is_ok();
+        return HardwareStatus {
+            online: ok,
+            paper_out: false,
+            error: !ok,
+            summary: if ok {
+                "Siap (Virtual PDF Storage)".to_string()
+            } else {
+                "Gagal akses folder pdfs".to_string()
+            },
+        };
+    }
+
+    let Ok(devices) = nusb::list_devices() else {
+        return HardwareStatus {
+            online: false,
+            paper_out: false,
+            error: true,
+            summary: "USB bus tidak terbaca".to_string(),
+        };
+    };
+    let Some(dev_info) = devices
+        .into_iter()
+        .find(|d| d.vendor_id() == printer.vendor_id && d.product_id() == printer.product_id)
+    else {
+        return HardwareStatus {
+            online: false,
+            paper_out: false,
+            error: true,
+            summary: "Perangkat terputus".to_string(),
+        };
+    };
+
+    let Ok(device) = dev_info.open() else {
+        return HardwareStatus {
+            online: false,
+            paper_out: false,
+            error: true,
+            summary: "Gagal membuka perangkat USB".to_string(),
+        };
+    };
+    let Ok((iface_num, _, _)) = find_printer_endpoints(&device) else {
+        return HardwareStatus {
+            online: true,
+            paper_out: false,
+            error: false,
+            summary: "Terhubung (Non-Class 0x07)".to_string(),
+        };
+    };
+
+    let ctrl = ControlIn {
+        control_type: ControlType::Class,
+        recipient: Recipient::Interface,
+        request: 0x01, // IEEE-1284 GET_PORT_STATUS
+        value: 0,
+        index: iface_num as u16,
+        length: 1,
+    };
+    let comp = futures_lite::future::block_on(device.control_in(ctrl));
+    if comp.status.is_ok() && !comp.data.is_empty() {
+        let status = comp.data[0];
+        let paper_out = (status & 0x20) != 0;
+        let selected = (status & 0x10) != 0;
+        let not_error = (status & 0x08) != 0;
+        let summary = if paper_out {
+            "Kertas Habis (Paper Empty)".to_string()
+        } else if !not_error {
+            "Printer Error / Cover Terbuka".to_string()
+        } else if selected {
+            "Siap Mencetak (Online)".to_string()
+        } else {
+            "Printer Offline / Standby".to_string()
+        };
+        HardwareStatus {
+            online: selected && not_error && !paper_out,
+            paper_out,
+            error: !not_error,
+            summary,
+        }
+    } else {
+        HardwareStatus {
+            online: true,
+            paper_out: false,
+            error: false,
+            summary: "Terhubung (Status standar)".to_string(),
+        }
+    }
 }
 
 fn wrap_text_as_pdf(text: &str) -> Vec<u8> {

@@ -4,8 +4,10 @@ use crate::app::infra::config::PrinterMode;
 use crate::app::infra::device::EventKind;
 use crate::app::infra::transport::pb::printer::printer_service_server::PrinterService;
 use crate::app::infra::transport::pb::printer::{
-    EventKind as PbEventKind, ListPrintersRequest, ListPrintersResponse, PrintChunk, PrintStatus,
-    PrinterEvent, PrinterInfo, PrinterMode as PbPrinterMode, WatchRequest,
+    DownloadPdfRequest, DownloadPdfResponse, EventKind as PbEventKind, HardwareStatusRequest,
+    HardwareStatusResponse, ListPdfOutputsRequest, ListPdfOutputsResponse, ListPrintersRequest,
+    ListPrintersResponse, PdfOutputInfo, PrintChunk, PrintStatus, PrinterEvent, PrinterInfo,
+    PrinterMode as PbPrinterMode, WatchRequest,
 };
 use crate::app::services::auth::model::Role;
 use crate::app::services::auth::services::AuthServiceImpl;
@@ -127,6 +129,56 @@ impl PrinterService for PrinterGrpc {
         });
 
         Ok(Response::new(Box::pin(ReceiverStream::new(rx))))
+    }
+
+    async fn list_pdf_outputs(
+        &self,
+        req: Request<ListPdfOutputsRequest>,
+    ) -> Result<Response<ListPdfOutputsResponse>, Status> {
+        self.auth.authorize(req.metadata(), Role::User).await?;
+        let files = self
+            .service
+            .list_pdf_outputs()
+            .into_iter()
+            .map(|f| PdfOutputInfo {
+                filename: f.filename,
+                size_bytes: f.size_bytes,
+                modified_unix: f.modified_unix,
+            })
+            .collect();
+        Ok(Response::new(ListPdfOutputsResponse { files }))
+    }
+
+    async fn download_pdf(
+        &self,
+        req: Request<DownloadPdfRequest>,
+    ) -> Result<Response<DownloadPdfResponse>, Status> {
+        self.auth.authorize(req.metadata(), Role::User).await?;
+        let filename = req.into_inner().filename;
+        let data = self
+            .service
+            .read_pdf_output(&filename)
+            .map_err(Status::invalid_argument)?;
+        Ok(Response::new(DownloadPdfResponse { data }))
+    }
+
+    async fn get_hardware_status(
+        &self,
+        req: Request<HardwareStatusRequest>,
+    ) -> Result<Response<HardwareStatusResponse>, Status> {
+        self.auth.authorize(req.metadata(), Role::User).await?;
+        let printer_id = req.into_inner().printer_id;
+        let st = self
+            .service
+            .hardware_status(&printer_id)
+            .await
+            .map_err(Status::not_found)?;
+        Ok(Response::new(HardwareStatusResponse {
+            online: st.online,
+            paper_out: st.paper_out,
+            error: st.error,
+            summary: st.summary,
+        }))
     }
 }
 

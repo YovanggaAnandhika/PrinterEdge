@@ -34,6 +34,11 @@ bool PrinterService::unregisterNetworkPrinter(const PrinterItem& item, QString& 
     return core::link::OsPrinter::unregisterNetworkPrinter(name, errorOut);
 }
 
+bool PrinterService::isNetworkPrinterInstalled(const PrinterItem& item) const {
+    const QString name = item.alias.isEmpty() ? item.product : item.alias;
+    return core::link::OsPrinter::isNetworkPrinterInstalled(name);
+}
+
 bool PrinterService::sendTestPrint(const QString& printerId, QString& errorOut) const {
     return core::link::SpoolBridge::sendTestPrint(channel_, printerId, errorOut);
 }
