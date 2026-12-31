@@ -1,8 +1,10 @@
 #include "app/ui/pages/printers/page.hpp"
 #include "app/ui/theme/icons.hpp"
 
+#include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
 
@@ -88,6 +90,9 @@ void PrintersPage::rebuildCards() {
         auto* rowFrame = new QFrame(this);
         rowFrame->setObjectName(QStringLiteral("PrinterRow"));
         rowFrame->setMinimumHeight(84);
+        rowFrame->setCursor(Qt::PointingHandCursor);
+        rowFrame->setProperty("printerId", p.id);
+        rowFrame->installEventFilter(this);
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
             "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"
@@ -183,6 +188,22 @@ void PrintersPage::rebuildCards() {
         cardsLayout_->addWidget(rowFrame);
     }
     cardsLayout_->addStretch();
+}
+
+bool PrintersPage::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::MouseButtonRelease) {
+        const auto* me = static_cast<QMouseEvent*>(event);
+        if (me->button() == Qt::LeftButton) {
+            const QString id = watched->property("printerId").toString();
+            for (const auto& p : printers_) {
+                if (p.id == id) {
+                    emit printerSelected(p);
+                    return true;
+                }
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 } // namespace printedge::ui::pages

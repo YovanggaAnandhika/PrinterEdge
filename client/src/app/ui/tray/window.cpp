@@ -166,11 +166,13 @@ TrayWindow::TrayWindow(QWidget* parent)
     configPage_ = new pages::ConfigPage(authService_, logService_, adminService_, stack_);
     accountsPage_ = new pages::AccountsPage(authService_, stack_);
     profilePage_ = new pages::ProfilePage(authService_, stack_);
+    printerDetailPage_ = new pages::PrinterDetailPage(stack_);
 
-    stack_->addWidget(printersPage_);  // 0
-    stack_->addWidget(configPage_);    // 1
-    stack_->addWidget(accountsPage_);  // 2
-    stack_->addWidget(profilePage_);   // 3
+    stack_->addWidget(printersPage_);       // 0
+    stack_->addWidget(configPage_);         // 1
+    stack_->addWidget(accountsPage_);       // 2
+    stack_->addWidget(profilePage_);        // 3
+    stack_->addWidget(printerDetailPage_);  // 4
 
     rightLay->addWidget(stack_, 1);
 
@@ -206,10 +208,20 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printerService_, &printedge::services::printer::PrinterService::printerUpdated,
             this, &TrayWindow::onPrinterUpdated, Qt::QueuedConnection);
 
+    connect(printersPage_, &pages::PrintersPage::printerSelected, this, &TrayWindow::openPrinterDetail);
     connect(printersPage_, &pages::PrintersPage::attachUsbRequested, this, &TrayWindow::onAttachUsb);
     connect(printersPage_, &pages::PrintersPage::detachUsbRequested, this, &TrayWindow::onDetachUsb);
     connect(printersPage_, &pages::PrintersPage::addNetworkRequested, this, &TrayWindow::onAddNetworkPrinter);
     connect(printersPage_, &pages::PrintersPage::testPrintRequested, this, &TrayWindow::onTestPrint);
+
+    connect(printerDetailPage_, &pages::PrinterDetailPage::backRequested, this, [this]() {
+        navPrinters_->setChecked(true);
+        switchPage(0);
+    });
+    connect(printerDetailPage_, &pages::PrinterDetailPage::attachUsbRequested, this, &TrayWindow::onAttachUsb);
+    connect(printerDetailPage_, &pages::PrinterDetailPage::detachUsbRequested, this, &TrayWindow::onDetachUsb);
+    connect(printerDetailPage_, &pages::PrinterDetailPage::addNetworkRequested, this, &TrayWindow::onAddNetworkPrinter);
+    connect(printerDetailPage_, &pages::PrinterDetailPage::testPrintRequested, this, &TrayWindow::onTestPrint);
 
     scanner_->start();
     tryRestoreSession();
@@ -238,6 +250,13 @@ void TrayWindow::shutdown() {
     if (trayIcon_) {
         trayIcon_->hide();
     }
+}
+
+void TrayWindow::openPrinterDetail(const printedge::services::printer::PrinterItem& item) {
+    const QString displayName = item.alias.isEmpty() ? item.product : item.alias;
+    printerDetailPage_->setPrinter(item);
+    breadcrumbLabel_->setText(QStringLiteral("Utama  /  Printer  /  %1").arg(displayName));
+    stack_->setCurrentIndex(4);
 }
 
 void TrayWindow::switchPage(int index) {
@@ -380,6 +399,9 @@ void TrayWindow::onPrinterConnected(const printedge::services::printer::PrinterI
         if (p.id == item.id) {
             p = item;
             printersPage_->setPrinters(printers_);
+            if (stack_->currentIndex() == 4 && printerDetailPage_->currentPrinterId() == item.id) {
+                printerDetailPage_->setPrinter(item);
+            }
             return;
         }
     }
@@ -393,6 +415,10 @@ void TrayWindow::onPrinterDisconnected(const QString& printerId) {
                        [&](const auto& p) { return p.id == printerId; }),
         printers_.end());
     printersPage_->setPrinters(printers_);
+    if (stack_->currentIndex() == 4 && printerDetailPage_->currentPrinterId() == printerId) {
+        navPrinters_->setChecked(true);
+        switchPage(0);
+    }
 }
 
 void TrayWindow::onPrinterUpdated(const printedge::services::printer::PrinterItem& item) {
@@ -404,37 +430,49 @@ void TrayWindow::onAttachUsb(const printedge::services::printer::PrinterItem& it
     QString err;
     if (!usbService_->attachVirtualUsb(item.id, QHostInfo::localHostName(), busId, err)) {
         printersPage_->setFeedback(err, true);
+        printerDetailPage_->setFeedback(err, true);
         return;
     }
-    printersPage_->setFeedback(QStringLiteral("Virtual USB terpasang: %1").arg(busId));
+    const QString msg = QStringLiteral("Virtual USB terpasang: %1").arg(busId);
+    printersPage_->setFeedback(msg);
+    printerDetailPage_->setFeedback(msg);
 }
 
 void TrayWindow::onDetachUsb(const printedge::services::printer::PrinterItem& item) {
     QString err;
     if (!usbService_->detachVirtualUsb(item.id, err)) {
         printersPage_->setFeedback(err, true);
+        printerDetailPage_->setFeedback(err, true);
         return;
     }
-    printersPage_->setFeedback(QStringLiteral("Virtual USB dilepas: %1").arg(item.product));
+    const QString msg = QStringLiteral("Virtual USB dilepas: %1").arg(item.product);
+    printersPage_->setFeedback(msg);
+    printerDetailPage_->setFeedback(msg);
 }
 
 void TrayWindow::onAddNetworkPrinter(const printedge::services::printer::PrinterItem& item) {
     QString err;
     if (!printerService_->registerNetworkPrinter(item, err)) {
         printersPage_->setFeedback(err, true);
+        printerDetailPage_->setFeedback(err, true);
         return;
     }
     const QString name = item.alias.isEmpty() ? item.product : item.alias;
-    printersPage_->setFeedback(QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name));
+    const QString msg = QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name);
+    printersPage_->setFeedback(msg);
+    printerDetailPage_->setFeedback(msg);
 }
 
 void TrayWindow::onTestPrint(const printedge::services::printer::PrinterItem& item) {
     QString err;
     if (!printerService_->sendTestPrint(item.id, err)) {
         printersPage_->setFeedback(err, true);
+        printerDetailPage_->setFeedback(err, true);
         return;
     }
-    printersPage_->setFeedback(QStringLiteral("Test print terkirim ke %1").arg(item.product));
+    const QString msg = QStringLiteral("Test print terkirim ke %1").arg(item.product);
+    printersPage_->setFeedback(msg);
+    printerDetailPage_->setFeedback(msg);
 }
 
 } // namespace printedge::ui

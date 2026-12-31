@@ -20,10 +20,14 @@ public:
     void setFeedback(const QString& message, bool isError = false);
 
 signals:
+    void printerSelected(const printedge::services::printer::PrinterItem& item);
     void attachUsbRequested(const printedge::services::printer::PrinterItem& item);
     void detachUsbRequested(const printedge::services::printer::PrinterItem& item);
     void addNetworkRequested(const printedge::services::printer::PrinterItem& item);
     void testPrintRequested(const printedge::services::printer::PrinterItem& item);
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void rebuildCards();

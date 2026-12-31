@@ -18,6 +18,7 @@
 #include "app/ui/pages/accounts/page.hpp"
 #include "app/ui/pages/auth/page.hpp"
 #include "app/ui/pages/config/page.hpp"
+#include "app/ui/pages/printerdetail/page.hpp"
 #include "app/ui/pages/printers/page.hpp"
 #include "app/ui/pages/profile/page.hpp"
 
@@ -51,6 +52,7 @@ private slots:
 
 private:
     void switchPage(int index);
+    void openPrinterDetail(const printedge::services::printer::PrinterItem& item);
     void enterShell(const QString& serverName, const QString& username);
     void tryRestoreSession();
 
@@ -79,6 +81,7 @@ private:
     QStackedWidget* stack_ = nullptr;
 
     pages::PrintersPage* printersPage_ = nullptr;
+    pages::PrinterDetailPage* printerDetailPage_ = nullptr;
     pages::ConfigPage* configPage_ = nullptr;
     pages::ProfilePage* profilePage_ = nullptr;
     pages::AccountsPage* accountsPage_ = nullptr;
