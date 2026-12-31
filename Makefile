@@ -27,7 +27,25 @@ build:
 	@cp $(CLIENT_BIN) $(DIST_DIR)/printedge-client$(EXT)
 
 run: build
-	./$(CLIENT_BIN)
+	@bash -c ' \
+	  PID=""; \
+	  cleanup() { [ -n "$$PID" ] && kill "$$PID" 2>/dev/null || true; }; \
+	  trap cleanup EXIT INT TERM; \
+	  hash_src() { find client/src server/proto -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.proto" \) -exec stat -f "%m %N" {} + 2>/dev/null | sort | cksum; }; \
+	  LAST=$$(hash_src); \
+	  ./$(CLIENT_BIN) & PID=$$!; \
+	  while true; do \
+	    sleep 1; \
+	    CUR=$$(hash_src); \
+	    if [ "$$CUR" != "$$LAST" ]; then \
+	      LAST="$$CUR"; \
+	      echo "[PrintEdge] Code changed, rebuilding..."; \
+	      if cmake --build $(BUILD_DIR) && cp $(CLIENT_BIN) $(DIST_DIR)/printedge-client$(EXT); then \
+	        cleanup; \
+	        ./$(CLIENT_BIN) & PID=$$!; \
+	      fi; \
+	    fi; \
+	  done'
 
 package: build server-build
 	@mkdir -p $(DIST_DIR)

@@ -132,17 +132,18 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
 
     auto* uTop = new QHBoxLayout();
     auto* uBackBtn = new QPushButton(userStep);
-    uBackBtn->setObjectName(QStringLiteral("IconBtn"));
-    uBackBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
-    uBackBtn->setIconSize(QSize(15, 15));
+    uBackBtn->setFixedSize(38, 38);
+    uBackBtn->setCursor(Qt::PointingHandCursor);
+    uBackBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 19px; }"
+        "QPushButton:hover { background-color: #E2E8F0; }"));
+    uBackBtn->setIcon(theme::makeIcon(theme::IconKind::Back));
+    uBackBtn->setIconSize(QSize(16, 16));
     uBackBtn->setToolTip(QStringLiteral("Kembali"));
     connect(uBackBtn, &QPushButton::clicked, this, &AuthPage::resetToConnect);
 
-    userServerPill_ = new QLabel(userStep);
-    userServerPill_->setObjectName(QStringLiteral("PillBlue"));
     uTop->addWidget(uBackBtn);
     uTop->addStretch();
-    uTop->addWidget(userServerPill_);
     uRoot->addLayout(uTop);
 
     uRoot->addStretch();
@@ -217,9 +218,13 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
 
     auto* pTop = new QHBoxLayout();
     auto* pBackBtn = new QPushButton(pinStep);
-    pBackBtn->setObjectName(QStringLiteral("IconBtn"));
-    pBackBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
-    pBackBtn->setIconSize(QSize(15, 15));
+    pBackBtn->setFixedSize(38, 38);
+    pBackBtn->setCursor(Qt::PointingHandCursor);
+    pBackBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 19px; }"
+        "QPushButton:hover { background-color: #E2E8F0; }"));
+    pBackBtn->setIcon(theme::makeIcon(theme::IconKind::Back));
+    pBackBtn->setIconSize(QSize(16, 16));
     pBackBtn->setToolTip(QStringLiteral("Kembali ke Username"));
     connect(pBackBtn, &QPushButton::clicked, this, [this]() {
         clearPinBoxes();
@@ -437,10 +442,10 @@ void AuthPage::rebuildServerCards() {
 }
 
 void AuthPage::goToUsernameStep(const QString& host, quint16 port, const QString& serverName, const QString& label) {
+    Q_UNUSED(label);
     targetHost_ = host;
     targetPort_ = port;
     targetServerName_ = serverName.isEmpty() ? host : serverName;
-    userServerPill_->setText(label);
     userErrorLabel_->setVisible(false);
     stepStack_->setCurrentIndex(1);
     usernameEdit_->setFocus();

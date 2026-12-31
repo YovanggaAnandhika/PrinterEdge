@@ -54,7 +54,6 @@ private:
     QString targetHost_;
     quint16 targetPort_ = 50051;
     QString targetServerName_;
-    QLabel* userServerPill_ = nullptr;
     QLineEdit* usernameEdit_ = nullptr;
     QLabel* userErrorLabel_ = nullptr;
 
