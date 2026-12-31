@@ -407,6 +407,7 @@ void AuthPage::rebuildServerCards() {
         rowFrame->setCursor(Qt::PointingHandCursor);
         rowFrame->setProperty("host", srv.host);
         rowFrame->setProperty("port", srv.port);
+        rowFrame->setProperty("serverName", srv.name);
         rowFrame->setProperty("endpoint", endpoint);
         rowFrame->installEventFilter(this);
         rowFrame->setStyleSheet(QStringLiteral(
@@ -443,9 +444,10 @@ void AuthPage::rebuildServerCards() {
     cardsLayout_->addStretch();
 }
 
-void AuthPage::goToUsernameStep(const QString& host, quint16 port, const QString& label) {
+void AuthPage::goToUsernameStep(const QString& host, quint16 port, const QString& serverName, const QString& label) {
     targetHost_ = host;
     targetPort_ = port;
+    targetServerName_ = serverName.isEmpty() ? host : serverName;
     userServerPill_->setText(label);
     userErrorLabel_->setVisible(false);
     stepStack_->setCurrentIndex(1);
@@ -494,7 +496,7 @@ void AuthPage::submitPin() {
         setPinError(QStringLiteral("Masukkan 6 digit PIN."));
         return;
     }
-    emit loginRequested(targetHost_, targetPort_, enteredUsername_, pin);
+    emit loginRequested(targetHost_, targetPort_, targetServerName_, enteredUsername_, pin);
 }
 
 void AuthPage::clearPinBoxes() {
@@ -520,12 +522,13 @@ bool AuthPage::eventFilter(QObject* watched, QEvent* event) {
         watched->objectName() == QStringLiteral("ServerRow")) {
         const QString host = watched->property("host").toString();
         const quint16 port = static_cast<quint16>(watched->property("port").toUInt());
+        const QString serverName = watched->property("serverName").toString();
         const QString endpoint = watched->property("endpoint").toString();
         selectedEndpoint_ = endpoint;
         connectStatus_->setVisible(false);
         QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
         settings.setValue(QStringLiteral("lastTarget"), endpoint);
-        goToUsernameStep(host, port, endpoint);
+        goToUsernameStep(host, port, serverName, endpoint);
         return true;
     }
     if (event->type() == QEvent::KeyPress) {

@@ -19,34 +19,34 @@ AccountsPage::AccountsPage(printedge::services::auth::AuthService* authService, 
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    auto* topBar = new QFrame(this);
-    topBar->setObjectName(QStringLiteral("TopBar"));
-    auto* topLay = new QHBoxLayout(topBar);
-    topLay->setContentsMargins(28, 16, 28, 16);
+    auto* actionBar = new QFrame(this);
+    actionBar->setStyleSheet(QStringLiteral("background-color: #F8FAFC; border-bottom: 1px solid #E2E8F0;"));
+    auto* topLay = new QHBoxLayout(actionBar);
+    topLay->setContentsMargins(28, 10, 28, 10);
     topLay->setSpacing(10);
 
-    auto* title = new QLabel(QStringLiteral("Manajemen Akun"), topBar);
-    title->setObjectName(QStringLiteral("PageTitle"));
+    auto* hint = new QLabel(QStringLiteral("Daftar Akun"), actionBar);
+    hint->setObjectName(QStringLiteral("CardMeta"));
 
-    auto* addBtn = new QPushButton(topBar);
+    auto* addBtn = new QPushButton(actionBar);
     addBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
     addBtn->setIcon(theme::makeIcon(theme::IconKind::Plus, QColor(QStringLiteral("#FFFFFF"))));
     addBtn->setIconSize(QSize(16, 16));
     addBtn->setToolTip(QStringLiteral("Tambah Akun"));
     connect(addBtn, &QPushButton::clicked, this, &AccountsPage::onAddAccount);
 
-    auto* refreshBtn = new QPushButton(topBar);
+    auto* refreshBtn = new QPushButton(actionBar);
     refreshBtn->setObjectName(QStringLiteral("IconBtn"));
     refreshBtn->setIcon(theme::makeIcon(theme::IconKind::Refresh));
     refreshBtn->setIconSize(QSize(16, 16));
     refreshBtn->setToolTip(QStringLiteral("Refresh"));
     connect(refreshBtn, &QPushButton::clicked, this, &AccountsPage::refresh);
 
-    topLay->addWidget(title);
+    topLay->addWidget(hint);
     topLay->addStretch();
     topLay->addWidget(addBtn);
     topLay->addWidget(refreshBtn);
-    root->addWidget(topBar);
+    root->addWidget(actionBar);
 
     auto* scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);

@@ -27,7 +27,7 @@ public:
 signals:
     void scanRequested();
     void checkUsernameRequested(const QString& host, quint16 port, const QString& username);
-    void loginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
+    void loginRequested(const QString& host, quint16 port, const QString& serverName, const QString& username, const QString& pin);
     void seederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
 
 protected:
@@ -36,7 +36,7 @@ protected:
 private:
     void rebuildServerCards();
     void openManualAdd();
-    void goToUsernameStep(const QString& host, quint16 port, const QString& label);
+    void goToUsernameStep(const QString& host, quint16 port, const QString& serverName, const QString& label);
     void goToPinStep();
     void submitPin();
     void clearPinBoxes();
@@ -53,6 +53,7 @@ private:
     // Step 1: Halaman Username (iPhone-style, tanpa card)
     QString targetHost_;
     quint16 targetPort_ = 50051;
+    QString targetServerName_;
     QLabel* userServerPill_ = nullptr;
     QLineEdit* usernameEdit_ = nullptr;
     QLabel* userErrorLabel_ = nullptr;

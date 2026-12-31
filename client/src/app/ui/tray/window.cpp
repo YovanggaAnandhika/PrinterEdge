@@ -40,6 +40,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
+    // Sidebar
     auto* sidebar = new QFrame(shell);
     sidebar->setObjectName(QStringLiteral("Sidebar"));
     sidebar->setFixedWidth(220);
@@ -47,33 +48,36 @@ TrayWindow::TrayWindow(QWidget* parent)
     sideLay->setContentsMargins(0, 0, 0, 0);
     sideLay->setSpacing(0);
 
-    auto* sideBody = new QWidget(sidebar);
-    auto* bodyLay = new QVBoxLayout(sideBody);
-    bodyLay->setContentsMargins(0, 0, 0, 0);
-    bodyLay->setSpacing(0);
-
-    auto* brandBox = new QFrame(sideBody);
+    auto* brandBox = new QFrame(sidebar);
     brandBox->setStyleSheet(QStringLiteral("border-bottom: 1px solid #E2E8F0; background: #FFFFFF;"));
     auto* brandLay = new QVBoxLayout(brandBox);
-    brandLay->setContentsMargins(18, 18, 18, 16);
+    brandLay->setContentsMargins(18, 16, 18, 14);
     brandLay->setSpacing(2);
-    auto* brand = new QLabel(QStringLiteral("PrintEdge"), brandBox);
-    brand->setObjectName(QStringLiteral("BrandTitle"));
-    auto* brandSub = new QLabel(QStringLiteral("Print Server"), brandBox);
-    brandSub->setObjectName(QStringLiteral("BrandSub"));
-    brandLay->addWidget(brand);
-    brandLay->addWidget(brandSub);
-    bodyLay->addWidget(brandBox);
+    brandTitle_ = new QLabel(QStringLiteral("PrintEdge-STB"), brandBox);
+    brandTitle_->setObjectName(QStringLiteral("BrandTitle"));
+    brandSub_ = new QLabel(QStringLiteral("Print Server"), brandBox);
+    brandSub_->setObjectName(QStringLiteral("BrandSub"));
+    brandLay->addWidget(brandTitle_);
+    brandLay->addWidget(brandSub_);
+    sideLay->addWidget(brandBox);
 
     navGroup_ = new QButtonGroup(this);
     navGroup_->setExclusive(true);
 
+    auto makeGroupTitle = [&](const QString& text) {
+        auto* lbl = new QLabel(text.toUpper(), sidebar);
+        lbl->setStyleSheet(QStringLiteral(
+            "font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 0.8px; "
+            "padding: 14px 18px 6px 18px; border-bottom: 1px solid #F1F5F9;"));
+        sideLay->addWidget(lbl);
+    };
+
     auto makeNav = [&](const QString& title, const QString& subtitle, theme::IconKind kind, int idx) {
-        auto* btn = new QPushButton(sideBody);
+        auto* btn = new QPushButton(sidebar);
         btn->setObjectName(QStringLiteral("NavBtn"));
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setFixedHeight(58);
+        btn->setFixedHeight(56);
 
         auto* row = new QHBoxLayout(btn);
         row->setContentsMargins(16, 10, 14, 10);
@@ -99,16 +103,8 @@ TrayWindow::TrayWindow(QWidget* parent)
         row->addLayout(textCol, 1);
 
         navGroup_->addButton(btn, idx);
-        bodyLay->addWidget(btn);
+        sideLay->addWidget(btn);
         return btn;
-    };
-
-    auto makeGroupTitle = [&](const QString& text) {
-        auto* lbl = new QLabel(text.toUpper(), sideBody);
-        lbl->setStyleSheet(QStringLiteral(
-            "font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 0.8px; "
-            "padding: 14px 18px 6px 18px; border-bottom: 1px solid #F1F5F9;"));
-        bodyLay->addWidget(lbl);
     };
 
     makeGroupTitle(QStringLiteral("UTAMA"));
@@ -119,59 +115,53 @@ TrayWindow::TrayWindow(QWidget* parent)
     navAccounts_ = makeNav(QStringLiteral("AKUN"), QStringLiteral("Manajemen Pengguna"), theme::IconKind::Key, 2);
 
     navPrinters_->setChecked(true);
-    bodyLay->addStretch();
-    sideLay->addWidget(sideBody, 1);
+    sideLay->addStretch();
 
-    // Flat footer: Avatar (anchor dialog) + Role/IP + Logout
-    auto* footLay = new QHBoxLayout();
-    footLay->setContentsMargins(16, 8, 16, 16);
-    footLay->setSpacing(10);
+    // Right Pane: Global Header (Breadcrumb + Top-Right Profile Avatar) + Content Stack
+    auto* rightPane = new QWidget(shell);
+    auto* rightLay = new QVBoxLayout(rightPane);
+    rightLay->setContentsMargins(0, 0, 0, 0);
+    rightLay->setSpacing(0);
 
-    avatarBtn_ = new QPushButton(QStringLiteral("U"), sidebar);
-    avatarBtn_->setFixedSize(32, 32);
+    auto* globalHeader = new QFrame(rightPane);
+    globalHeader->setObjectName(QStringLiteral("TopBar"));
+    auto* ghLay = new QHBoxLayout(globalHeader);
+    ghLay->setContentsMargins(28, 14, 28, 14);
+    ghLay->setSpacing(12);
+
+    breadcrumbLabel_ = new QLabel(QStringLiteral("Utama  /  Printer"), globalHeader);
+    breadcrumbLabel_->setStyleSheet(QStringLiteral("font-size: 14px; font-weight: 600; color: #0F172A;"));
+
+    avatarBtn_ = new QPushButton(QStringLiteral("U"), globalHeader);
+    avatarBtn_->setFixedSize(34, 34);
     avatarBtn_->setCursor(Qt::PointingHandCursor);
-    avatarBtn_->setToolTip(QStringLiteral("Profil & Akun"));
+    avatarBtn_->setToolTip(QStringLiteral("Profil"));
     avatarBtn_->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; "
-        "border-radius: 16px; font-size: 13px; font-weight: 700; }"
+        "border-radius: 17px; font-size: 13px; font-weight: 700; }"
         "QPushButton:hover { background-color: #DBEAFE; }"));
     connect(avatarBtn_, &QPushButton::clicked, this, &TrayWindow::onProfileAnchorClicked);
 
-    auto* userCol = new QVBoxLayout();
-    userCol->setSpacing(0);
-    userRoleLabel_ = new QLabel(QStringLiteral("User"), sidebar);
-    userRoleLabel_->setObjectName(QStringLiteral("CardTitle"));
-    userHostLabel_ = new QLabel(QStringLiteral("Offline"), sidebar);
-    userHostLabel_->setObjectName(QStringLiteral("BrandSub"));
-    userCol->addWidget(userRoleLabel_);
-    userCol->addWidget(userHostLabel_);
+    ghLay->addWidget(breadcrumbLabel_);
+    ghLay->addStretch();
+    ghLay->addWidget(avatarBtn_);
+    rightLay->addWidget(globalHeader);
 
-    auto* logoutBtn = new QPushButton(sidebar);
-    logoutBtn->setObjectName(QStringLiteral("IconBtn"));
-    logoutBtn->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
-    logoutBtn->setIcon(theme::makeIcon(theme::IconKind::Logout, QColor(QStringLiteral("#64748B"))));
-    logoutBtn->setIconSize(QSize(16, 16));
-    logoutBtn->setToolTip(QStringLiteral("Logout"));
-    connect(logoutBtn, &QPushButton::clicked, this, &TrayWindow::onDisconnectClicked);
-
-    footLay->addWidget(avatarBtn_);
-    footLay->addLayout(userCol, 1);
-    footLay->addWidget(logoutBtn);
-    sideLay->addLayout(footLay);
-
-    stack_ = new QStackedWidget(shell);
+    stack_ = new QStackedWidget(rightPane);
     printersPage_ = new pages::PrintersPage(stack_);
     configPage_ = new pages::ConfigPage(authService_, logService_, adminService_, stack_);
-    profilePage_ = new pages::ProfilePage(authService_, stack_);
     accountsPage_ = new pages::AccountsPage(authService_, stack_);
+    profilePage_ = new pages::ProfilePage(authService_, stack_);
 
     stack_->addWidget(printersPage_);  // 0
     stack_->addWidget(configPage_);    // 1
     stack_->addWidget(accountsPage_);  // 2
     stack_->addWidget(profilePage_);   // 3
 
+    rightLay->addWidget(stack_, 1);
+
     root->addWidget(sidebar);
-    root->addWidget(stack_, 1);
+    root->addWidget(rightPane, 1);
     rootStack_->addWidget(shell);
 
     setCentralWidget(rootStack_);
@@ -237,11 +227,16 @@ void TrayWindow::shutdown() {
 
 void TrayWindow::switchPage(int index) {
     stack_->setCurrentIndex(index);
-    if (index == 1) {
+    if (index == 0) {
+        breadcrumbLabel_->setText(QStringLiteral("Utama  /  Printer"));
+    } else if (index == 1) {
+        breadcrumbLabel_->setText(QStringLiteral("Pengaturan  /  Konfigurasi"));
         configPage_->refresh(printers_);
     } else if (index == 2) {
+        breadcrumbLabel_->setText(QStringLiteral("Pengaturan  /  Akun"));
         accountsPage_->refresh();
     } else if (index == 3) {
+        breadcrumbLabel_->setText(QStringLiteral("Akun  /  Profil"));
         profilePage_->refresh();
     }
 }
@@ -265,7 +260,7 @@ void TrayWindow::onProfileAnchorClicked() {
     menu.addSeparator();
     menu.addAction(QStringLiteral("Logout"), this, &TrayWindow::onDisconnectClicked);
 
-    const QPoint pos = avatarBtn_->mapToGlobal(QPoint(0, -menu.sizeHint().height() - 6));
+    const QPoint pos = avatarBtn_->mapToGlobal(QPoint(avatarBtn_->width() - menu.sizeHint().width(), avatarBtn_->height() + 6));
     menu.exec(pos);
 }
 
@@ -284,7 +279,7 @@ void TrayWindow::onCheckUsernameRequested(const QString& host, quint16 port, con
     authPage_->proceedToPinStep();
 }
 
-void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin) {
+void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QString& serverName, const QString& username, const QString& pin) {
     printerService_->stopWatch();
     printers_.clear();
     printersPage_->setPrinters(printers_);
@@ -296,11 +291,9 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
         return;
     }
 
-    const QString roleStr = authService_->isAdmin() ? QStringLiteral("Admin") : QStringLiteral("User");
+    brandTitle_->setText(serverName.isEmpty() ? QStringLiteral("PrintEdge-STB") : serverName);
+    brandSub_->setText(QStringLiteral("Print Server"));
     avatarBtn_->setText(username.left(1).toUpper());
-    userRoleLabel_->setText(roleStr);
-    userHostLabel_->setText(host);
-    printersPage_->setServerContext(QStringLiteral("%1:%2 · %3").arg(host).arg(port).arg(roleStr));
 
     printerService_->startWatch();
     navPrinters_->setChecked(true);

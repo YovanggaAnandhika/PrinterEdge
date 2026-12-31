@@ -13,19 +13,6 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    auto* topBar = new QFrame(this);
-    topBar->setObjectName(QStringLiteral("TopBar"));
-    auto* topLay = new QHBoxLayout(topBar);
-    topLay->setContentsMargins(28, 16, 28, 16);
-    auto* title = new QLabel(QStringLiteral("Printer"), topBar);
-    title->setObjectName(QStringLiteral("PageTitle"));
-    subLabel_ = new QLabel(QStringLiteral("Offline"), topBar);
-    subLabel_->setObjectName(QStringLiteral("CardMeta"));
-    topLay->addWidget(title);
-    topLay->addStretch();
-    topLay->addWidget(subLabel_);
-    root->addWidget(topBar);
-
     auto* scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
     scroll->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border: none;"));
@@ -47,7 +34,7 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
 }
 
 void PrintersPage::setServerContext(const QString& serverLabel) {
-    subLabel_->setText(serverLabel);
+    Q_UNUSED(serverLabel);
 }
 
 void PrintersPage::setPrinters(const QVector<printedge::services::printer::PrinterItem>& printers) {

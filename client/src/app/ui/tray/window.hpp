@@ -37,7 +37,7 @@ protected:
 
 private slots:
     void onCheckUsernameRequested(const QString& host, quint16 port, const QString& username);
-    void onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
+    void onLoginRequested(const QString& host, quint16 port, const QString& serverName, const QString& username, const QString& pin);
     void onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
     void onDisconnectClicked();
     void onProfileAnchorClicked();
@@ -64,13 +64,14 @@ private:
     QStackedWidget* rootStack_ = nullptr;
     pages::AuthPage* authPage_ = nullptr;
 
+    QLabel* brandTitle_ = nullptr;
+    QLabel* brandSub_ = nullptr;
+    QLabel* breadcrumbLabel_ = nullptr;
     QButtonGroup* navGroup_ = nullptr;
     QPushButton* navPrinters_ = nullptr;
     QPushButton* navConfig_ = nullptr;
     QPushButton* navAccounts_ = nullptr;
     QPushButton* avatarBtn_ = nullptr;
-    QLabel* userRoleLabel_ = nullptr;
-    QLabel* userHostLabel_ = nullptr;
     QStackedWidget* stack_ = nullptr;
 
     pages::PrintersPage* printersPage_ = nullptr;
