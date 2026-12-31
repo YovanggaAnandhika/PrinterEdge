@@ -51,7 +51,7 @@ bool AuthRepository::login(const QString& username, const QString& password, con
     return true;
 }
 
-bool AuthRepository::changePassword(const QString& currentPw, const QString& newPw, bool adminRole, QString& errorOut) {
+bool AuthRepository::changePassword(const QString& currentPw, const QString& newPw, QString& errorOut) {
     auto* stub = channel_->authStub();
     if (!stub) return false;
 
@@ -61,10 +61,75 @@ bool AuthRepository::changePassword(const QString& currentPw, const QString& new
     printedge::auth::ChangePasswordRequest req;
     req.set_current_password(currentPw.toStdString());
     req.set_new_password(newPw.toStdString());
-    req.set_target_role(adminRole ? printedge::auth::ROLE_ADMIN : printedge::auth::ROLE_USER);
 
     printedge::auth::ChangePasswordResponse resp;
     const auto st = stub->ChangePassword(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    return resp.ok();
+}
+
+bool AuthRepository::listAccounts(QVector<AccountItem>& out, QString& errorOut) {
+    auto* stub = channel_->authStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+
+    printedge::auth::ListAccountsRequest req;
+    printedge::auth::ListAccountsResponse resp;
+    const auto st = stub->ListAccounts(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+
+    out.clear();
+    for (const auto& a : resp.accounts()) {
+        out.append(AccountItem{
+            QString::fromStdString(a.username()),
+            a.role() == printedge::auth::ROLE_ADMIN,
+            a.updated_at_unix(),
+        });
+    }
+    return true;
+}
+
+bool AuthRepository::createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut) {
+    auto* stub = channel_->authStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+
+    printedge::auth::CreateAccountRequest req;
+    req.set_username(username.toStdString());
+    req.set_role(isAdmin ? printedge::auth::ROLE_ADMIN : printedge::auth::ROLE_USER);
+    req.set_password(password.toStdString());
+
+    printedge::auth::CreateAccountResponse resp;
+    const auto st = stub->CreateAccount(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    return resp.ok();
+}
+
+bool AuthRepository::deleteAccount(const QString& username, QString& errorOut) {
+    auto* stub = channel_->authStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+
+    printedge::auth::DeleteAccountRequest req;
+    req.set_username(username.toStdString());
+
+    printedge::auth::DeleteAccountResponse resp;
+    const auto st = stub->DeleteAccount(&ctx, req, &resp);
     if (!st.ok()) {
         errorOut = QString::fromStdString(st.error_message());
         return false;

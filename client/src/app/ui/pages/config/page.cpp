@@ -7,6 +7,7 @@
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QTabBar>
 #include <QTabWidget>
 
 namespace printedge::ui::pages {
@@ -77,10 +78,13 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     lockedLay->addStretch();
     viewStack_->addWidget(lockedPage);
 
-    // View 1: Admin Tabbed Settings
+    // View 1: Admin Tabbed Settings (non-eliding, horizontal-scrollable)
     auto* tabs = new QTabWidget(viewStack_);
+    tabs->tabBar()->setElideMode(Qt::ElideNone);
+    tabs->tabBar()->setExpanding(false);
+    tabs->tabBar()->setUsesScrollButtons(true);
 
-    // Tab 1: Umum & Password
+    // Tab 1: Umum
     auto* tabGeneral = new QWidget(tabs);
     auto* genScroll = new QScrollArea(tabGeneral);
     genScroll->setWidgetResizable(true);
@@ -109,42 +113,6 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     srvLay->addLayout(makeSettingRow(
         QStringLiteral("Batas Idle USB"), QStringLiteral("Auto-release lock Virtual USB"), idleSpin_, srvCard));
     genBody->addWidget(srvCard);
-
-    auto* pwCard = new QFrame(genContent);
-    pwCard->setObjectName(QStringLiteral("Card"));
-    auto* pwLay = new QVBoxLayout(pwCard);
-    pwLay->setContentsMargins(20, 18, 20, 18);
-    pwLay->setSpacing(12);
-
-    auto* pwTitle = new QLabel(QStringLiteral("Password"), pwCard);
-    pwTitle->setObjectName(QStringLiteral("CardTitle"));
-    pwLay->addWidget(pwTitle);
-
-    auto* pwRow = new QHBoxLayout();
-    pwRow->setSpacing(10);
-    roleCombo_ = new QComboBox(pwCard);
-    roleCombo_->addItems({QStringLiteral("User"), QStringLiteral("Admin")});
-    roleCombo_->setMinimumWidth(95);
-    curPwEdit_ = new QLineEdit(pwCard);
-    curPwEdit_->setEchoMode(QLineEdit::Password);
-    curPwEdit_->setPlaceholderText(QStringLiteral("Password lama"));
-    newPwEdit_ = new QLineEdit(pwCard);
-    newPwEdit_->setEchoMode(QLineEdit::Password);
-    newPwEdit_->setPlaceholderText(QStringLiteral("Password baru"));
-
-    auto* pwBtn = new QPushButton(pwCard);
-    pwBtn->setObjectName(QStringLiteral("IconBtn"));
-    pwBtn->setIcon(theme::makeIcon(theme::IconKind::Key));
-    pwBtn->setIconSize(QSize(16, 16));
-    pwBtn->setToolTip(QStringLiteral("Simpan Password"));
-    connect(pwBtn, &QPushButton::clicked, this, &ConfigPage::onChangePassword);
-
-    pwRow->addWidget(roleCombo_);
-    pwRow->addWidget(curPwEdit_, 1);
-    pwRow->addWidget(newPwEdit_, 1);
-    pwRow->addWidget(pwBtn);
-    pwLay->addLayout(pwRow);
-    genBody->addWidget(pwCard);
     genBody->addStretch();
     genScroll->setWidget(genContent);
 
@@ -390,18 +358,6 @@ void ConfigPage::onSave() {
         return;
     }
     setStatus(QStringLiteral("Konfigurasi tersimpan."));
-}
-
-void ConfigPage::onChangePassword() {
-    QString err;
-    const bool isAdmin = (roleCombo_->currentIndex() == 1);
-    if (!authService_->changePassword(curPwEdit_->text(), newPwEdit_->text(), isAdmin, err)) {
-        setStatus(err, true);
-        return;
-    }
-    curPwEdit_->clear();
-    newPwEdit_->clear();
-    setStatus(QStringLiteral("Password diperbarui."));
 }
 
 void ConfigPage::onRunSeed() {

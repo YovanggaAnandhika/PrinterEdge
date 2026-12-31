@@ -6,6 +6,7 @@ AuthService::AuthService(core::grpcclient::GrpcChannel* channel, QObject* parent
     : QObject(parent), channel_(channel), repo_(channel) {}
 
 void AuthService::connectTo(const QString& host, quint16 port) {
+    username_.clear();
     channel_->connectTo(host, port);
 }
 
@@ -18,12 +19,27 @@ bool AuthService::login(const QString& username, const QString& password, const 
     if (!repo_.login(username, password, clientName, res, errorOut)) {
         return false;
     }
+    username_ = username.trimmed();
     channel_->setSession(res.token, res.isAdmin);
     return true;
 }
 
-bool AuthService::changePassword(const QString& currentPw, const QString& newPw, bool adminRole, QString& errorOut) {
-    return repo_.changePassword(currentPw, newPw, adminRole, errorOut);
+bool AuthService::changePassword(const QString& currentPw, const QString& newPw, QString& errorOut) {
+    return repo_.changePassword(currentPw, newPw, errorOut);
+}
+
+bool AuthService::listAccounts(QVector<AccountItem>& out, QString& errorOut) {
+    return repo_.listAccounts(out, errorOut);
+}
+
+bool AuthRepository::createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut);
+
+bool AuthService::createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut) {
+    return repo_.createAccount(username, isAdmin, password, errorOut);
+}
+
+bool AuthService::deleteAccount(const QString& username, QString& errorOut) {
+    return repo_.deleteAccount(username, errorOut);
 }
 
 } // namespace printedge::services::auth

@@ -29,7 +29,6 @@ public:
 
 private slots:
     void onSave();
-    void onChangePassword();
     void onRunSeed();
 
 private:
@@ -56,10 +55,6 @@ private:
         QComboBox* modeCombo = nullptr;
     };
     QVector<RuleWidgets> ruleWidgets_;
-
-    QComboBox* roleCombo_ = nullptr;
-    QLineEdit* curPwEdit_ = nullptr;
-    QLineEdit* newPwEdit_ = nullptr;
 
     QLabel* dbDriverPill_ = nullptr;
     QLabel* dbMigPill_ = nullptr;
