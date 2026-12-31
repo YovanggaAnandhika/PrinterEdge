@@ -30,22 +30,20 @@ inline QString appStyleSheet() {
         }
         QPushButton#NavBtn {
             text-align: left;
-            padding: 10px 14px;
-            border-radius: 10px;
+            padding: 0px;
+            border-radius: 0px;
             border: none;
+            border-left: 3px solid transparent;
+            border-bottom: 1px solid #F1F5F9;
             background-color: transparent;
             color: #475569;
-            font-size: 13px;
-            font-weight: 500;
         }
         QPushButton#NavBtn:hover {
-            background-color: #F1F5F9;
-            color: #0F172A;
+            background-color: #F8FAFC;
         }
         QPushButton#NavBtn:checked {
             background-color: #EFF6FF;
-            color: #1D4ED8;
-            font-weight: 600;
+            border-left: 3px solid #2563EB;
         }
         QPushButton#NavBtn:disabled {
             color: #CBD5E1;

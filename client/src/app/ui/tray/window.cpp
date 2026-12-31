@@ -49,33 +49,62 @@ TrayWindow::TrayWindow(QWidget* parent)
 
     auto* sideBody = new QWidget(sidebar);
     auto* bodyLay = new QVBoxLayout(sideBody);
-    bodyLay->setContentsMargins(16, 22, 16, 16);
-    bodyLay->setSpacing(8);
+    bodyLay->setContentsMargins(0, 0, 0, 0);
+    bodyLay->setSpacing(0);
 
-    auto* brand = new QLabel(QStringLiteral("PrintEdge"), sideBody);
+    auto* brandBox = new QFrame(sideBody);
+    brandBox->setStyleSheet(QStringLiteral("border-bottom: 1px solid #E2E8F0; background: #FFFFFF;"));
+    auto* brandLay = new QVBoxLayout(brandBox);
+    brandLay->setContentsMargins(18, 18, 18, 16);
+    brandLay->setSpacing(2);
+    auto* brand = new QLabel(QStringLiteral("PrintEdge"), brandBox);
     brand->setObjectName(QStringLiteral("BrandTitle"));
-    auto* brandSub = new QLabel(QStringLiteral("Print Server"), sideBody);
+    auto* brandSub = new QLabel(QStringLiteral("Print Server"), brandBox);
     brandSub->setObjectName(QStringLiteral("BrandSub"));
-    bodyLay->addWidget(brand);
-    bodyLay->addWidget(brandSub);
-    bodyLay->addSpacing(14);
+    brandLay->addWidget(brand);
+    brandLay->addWidget(brandSub);
+    bodyLay->addWidget(brandBox);
 
     navGroup_ = new QButtonGroup(this);
     navGroup_->setExclusive(true);
 
-    auto makeNav = [&](const QString& text, theme::IconKind kind, int idx) {
-        auto* btn = new QPushButton(text, sideBody);
+    auto makeNav = [&](const QString& title, const QString& subtitle, theme::IconKind kind, int idx) {
+        auto* btn = new QPushButton(sideBody);
         btn->setObjectName(QStringLiteral("NavBtn"));
         btn->setCheckable(true);
-        btn->setIcon(theme::makeIcon(kind, QColor(QStringLiteral("#475569"))));
-        btn->setIconSize(QSize(16, 16));
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setFixedHeight(58);
+
+        auto* row = new QHBoxLayout(btn);
+        row->setContentsMargins(16, 10, 14, 10);
+        row->setSpacing(12);
+
+        auto* ico = new QLabel(btn);
+        ico->setAttribute(Qt::WA_TransparentForMouseEvents);
+        ico->setPixmap(theme::makeIcon(kind, QColor(QStringLiteral("#475569"))).pixmap(18, 18));
+
+        auto* textCol = new QVBoxLayout();
+        textCol->setSpacing(2);
+        auto* titleLbl = new QLabel(title.toUpper(), btn);
+        titleLbl->setAttribute(Qt::WA_TransparentForMouseEvents);
+        titleLbl->setStyleSheet(QStringLiteral("font-size: 12px; font-weight: 700; color: #0F172A; letter-spacing: 0.5px;"));
+        auto* subLbl = new QLabel(subtitle, btn);
+        subLbl->setAttribute(Qt::WA_TransparentForMouseEvents);
+        subLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #64748B;"));
+
+        textCol->addWidget(titleLbl);
+        textCol->addWidget(subLbl);
+
+        row->addWidget(ico);
+        row->addLayout(textCol, 1);
+
         navGroup_->addButton(btn, idx);
         bodyLay->addWidget(btn);
         return btn;
     };
 
-    navPrinters_ = makeNav(QStringLiteral("  Printer"), theme::IconKind::Printer, 0);
-    navConfig_ = makeNav(QStringLiteral("  Konfigurasi"), theme::IconKind::Config, 1);
+    navPrinters_ = makeNav(QStringLiteral("PRINTER"), QStringLiteral("Perangkat & Antrian"), theme::IconKind::Printer, 0);
+    navConfig_ = makeNav(QStringLiteral("KONFIGURASI"), QStringLiteral("Server & Database"), theme::IconKind::Config, 1);
     navPrinters_->setChecked(true);
     bodyLay->addStretch();
     sideLay->addWidget(sideBody, 1);
