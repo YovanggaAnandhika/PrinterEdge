@@ -51,6 +51,8 @@ private slots:
 
 private:
     void switchPage(int index);
+    void enterShell(const QString& serverName, const QString& username);
+    void tryRestoreSession();
 
     printedge::core::grpcclient::GrpcChannel channel_;
     printedge::core::scan::Scanner* scanner_ = nullptr;

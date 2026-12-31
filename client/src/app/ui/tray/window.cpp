@@ -1,4 +1,5 @@
 #include "app/ui/tray/window.hpp"
+#include <QSettings>
 #include "app/ui/theme/icons.hpp"
 #include "app/ui/theme/style.hpp"
 
@@ -211,6 +212,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printersPage_, &pages::PrintersPage::testPrintRequested, this, &TrayWindow::onTestPrint);
 
     scanner_->start();
+    tryRestoreSession();
 
     auto* escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), shell);
     escShortcut->setContext(Qt::WidgetWithChildrenShortcut);
@@ -292,6 +294,37 @@ void TrayWindow::onCheckUsernameRequested(const QString& host, quint16 port, con
     authPage_->proceedToPinStep();
 }
 
+void TrayWindow::enterShell(const QString& serverName, const QString& username) {
+    const QString roleStr = authService_->isAdmin() ? QStringLiteral("Administrator") : QStringLiteral("User");
+    brandTitle_->setText(QStringLiteral("PrintEdge"));
+    brandSub_->setText(serverName.isEmpty() ? QStringLiteral("Print Server") : serverName);
+    headerUserLabel_->setText(username);
+    headerRoleLabel_->setText(roleStr);
+    avatarBtn_->setText(username.left(1).toUpper());
+
+    printerService_->startWatch();
+    navPrinters_->setChecked(true);
+    switchPage(0);
+    rootStack_->setCurrentIndex(1);
+}
+
+void TrayWindow::tryRestoreSession() {
+    QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+    const QString host = settings.value(QStringLiteral("session/host")).toString();
+    const quint16 port = static_cast<quint16>(settings.value(QStringLiteral("session/port"), 0).toUInt());
+    const QString serverName = settings.value(QStringLiteral("session/serverName")).toString();
+    const QString username = settings.value(QStringLiteral("session/username")).toString();
+    const QString token = settings.value(QStringLiteral("session/token")).toString();
+    if (host.isEmpty() || port == 0 || username.isEmpty() || token.isEmpty()) {
+        return;
+    }
+    if (authService_->restoreSession(host, port, token, username)) {
+        enterShell(serverName, username);
+    } else {
+        settings.remove(QStringLiteral("session"));
+    }
+}
+
 void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QString& serverName, const QString& username, const QString& pin) {
     printerService_->stopWatch();
     printers_.clear();
@@ -304,17 +337,14 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
         return;
     }
 
-    const QString roleStr = authService_->isAdmin() ? QStringLiteral("Administrator") : QStringLiteral("User");
-    brandTitle_->setText(QStringLiteral("PrintEdge"));
-    brandSub_->setText(serverName.isEmpty() ? QStringLiteral("Print Server") : serverName);
-    headerUserLabel_->setText(username);
-    headerRoleLabel_->setText(roleStr);
-    avatarBtn_->setText(username.left(1).toUpper());
+    QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+    settings.setValue(QStringLiteral("session/host"), host);
+    settings.setValue(QStringLiteral("session/port"), port);
+    settings.setValue(QStringLiteral("session/serverName"), serverName);
+    settings.setValue(QStringLiteral("session/username"), username);
+    settings.setValue(QStringLiteral("session/token"), channel_.token());
 
-    printerService_->startWatch();
-    navPrinters_->setChecked(true);
-    switchPage(0);
-    rootStack_->setCurrentIndex(1);
+    enterShell(serverName, username);
 }
 
 void TrayWindow::onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo) {
@@ -340,6 +370,7 @@ void TrayWindow::onDisconnectClicked() {
     printerService_->stopWatch();
     printers_.clear();
     printersPage_->setPrinters(printers_);
+    QSettings(QStringLiteral("PrintEdge"), QStringLiteral("Client")).remove(QStringLiteral("session"));
     authPage_->resetToConnect();
     rootStack_->setCurrentIndex(0);
 }

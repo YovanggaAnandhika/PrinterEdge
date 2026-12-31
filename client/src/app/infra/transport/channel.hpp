@@ -20,6 +20,7 @@ public:
 
     QString host() const { return host_; }
     quint16 port() const { return port_; }
+    QString token() const { return token_; }
     bool isLoggedIn() const { return !token_.isEmpty(); }
     bool isAdmin() const { return isAdmin_; }
 
