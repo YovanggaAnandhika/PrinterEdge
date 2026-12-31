@@ -97,9 +97,11 @@ TrayWindow::TrayWindow(QWidget* parent)
 
     auto* brandBox = new QFrame(sidebar);
     brandBox->setObjectName(QStringLiteral("BrandBox"));
+    brandBox->setFixedHeight(64);
     brandBox->setStyleSheet(QStringLiteral("QFrame#BrandBox { border: none; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }"));
     auto* brandLay = new QVBoxLayout(brandBox);
-    brandLay->setContentsMargins(16, 16, 16, 14);
+    brandLay->setContentsMargins(16, 0, 16, 0);
+    brandLay->setAlignment(Qt::AlignVCenter);
     brandLay->setSpacing(2);
     brandTitle_ = new QLabel(QStringLiteral("Printer Edge"), brandBox);
     brandTitle_->setObjectName(QStringLiteral("BrandTitle"));
@@ -188,8 +190,9 @@ TrayWindow::TrayWindow(QWidget* parent)
 
     auto* globalHeader = new QFrame(rightPane);
     globalHeader->setObjectName(QStringLiteral("TopBar"));
+    globalHeader->setFixedHeight(64);
     auto* ghLay = new QHBoxLayout(globalHeader);
-    ghLay->setContentsMargins(28, 14, 28, 14);
+    ghLay->setContentsMargins(28, 0, 28, 0);
     ghLay->setSpacing(12);
 
     breadcrumbLabel_ = new QLabel(QStringLiteral("PrintEdge-STB"), globalHeader);
