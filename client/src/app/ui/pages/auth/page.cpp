@@ -69,7 +69,11 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     scanBtn->setIcon(theme::makeIcon(theme::IconKind::Refresh));
     scanBtn->setIconSize(QSize(16, 16));
     scanBtn->setToolTip(QStringLiteral("Pindai Ulang"));
-    connect(scanBtn, &QPushButton::clicked, this, &AuthPage::scanRequested);
+    connect(scanBtn, &QPushButton::clicked, this, [this]() {
+        servers_.clear();
+        rebuildServerCards();
+        emit scanRequested();
+    });
 
     header->addLayout(brandCol);
     header->addStretch();
