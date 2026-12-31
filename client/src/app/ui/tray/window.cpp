@@ -133,6 +133,17 @@ TrayWindow::TrayWindow(QWidget* parent)
     breadcrumbLabel_ = new QLabel(QStringLiteral("Utama  /  Printer"), globalHeader);
     breadcrumbLabel_->setStyleSheet(QStringLiteral("font-size: 14px; font-weight: 600; color: #0F172A;"));
 
+    auto* userInfoCol = new QVBoxLayout();
+    userInfoCol->setSpacing(1);
+    headerUserLabel_ = new QLabel(QStringLiteral("user"), globalHeader);
+    headerUserLabel_->setAlignment(Qt::AlignRight);
+    headerUserLabel_->setStyleSheet(QStringLiteral("font-size: 13px; font-weight: 600; color: #0F172A;"));
+    headerRoleLabel_ = new QLabel(QStringLiteral("User"), globalHeader);
+    headerRoleLabel_->setAlignment(Qt::AlignRight);
+    headerRoleLabel_->setStyleSheet(QStringLiteral("font-size: 11px; color: #64748B;"));
+    userInfoCol->addWidget(headerUserLabel_);
+    userInfoCol->addWidget(headerRoleLabel_);
+
     avatarBtn_ = new QPushButton(QStringLiteral("U"), globalHeader);
     avatarBtn_->setFixedSize(34, 34);
     avatarBtn_->setCursor(Qt::PointingHandCursor);
@@ -145,6 +156,7 @@ TrayWindow::TrayWindow(QWidget* parent)
 
     ghLay->addWidget(breadcrumbLabel_);
     ghLay->addStretch();
+    ghLay->addLayout(userInfoCol);
     ghLay->addWidget(avatarBtn_);
     rightLay->addWidget(globalHeader);
 
@@ -292,8 +304,11 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
         return;
     }
 
+    const QString roleStr = authService_->isAdmin() ? QStringLiteral("Administrator") : QStringLiteral("User");
     brandTitle_->setText(QStringLiteral("PrintEdge"));
     brandSub_->setText(serverName.isEmpty() ? QStringLiteral("Print Server") : serverName);
+    headerUserLabel_->setText(username);
+    headerRoleLabel_->setText(roleStr);
     avatarBtn_->setText(username.left(1).toUpper());
 
     printerService_->startWatch();

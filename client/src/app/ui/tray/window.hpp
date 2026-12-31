@@ -71,6 +71,8 @@ private:
     QPushButton* navPrinters_ = nullptr;
     QPushButton* navConfig_ = nullptr;
     QPushButton* navAccounts_ = nullptr;
+    QLabel* headerUserLabel_ = nullptr;
+    QLabel* headerRoleLabel_ = nullptr;
     QPushButton* avatarBtn_ = nullptr;
     QStackedWidget* stack_ = nullptr;
 
