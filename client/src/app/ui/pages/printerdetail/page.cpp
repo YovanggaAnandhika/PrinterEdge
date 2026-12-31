@@ -129,7 +129,7 @@ void PrinterDetailPage::rebuildContent() {
 
     titleLabel_->setText(displayName);
     subLabel_->setText(QStringLiteral("%1 · %2 · %3").arg(printer_.manufacturer, vidPid, printer_.busId));
-    statusLabel_->setText(QStringLiteral("%1 · ● %2").arg(modeText, stateText));
+    statusLabel_->setText(QStringLiteral("%1 — %2").arg(modeText, stateText));
     statusLabel_->setStyleSheet(printer_.locked
         ? QStringLiteral("background: transparent; border: none; color: #B45309; font-size: 12px; font-weight: 600;")
         : QStringLiteral("background: transparent; border: none; color: #059669; font-size: 12px; font-weight: 600;"));
@@ -182,7 +182,8 @@ void PrinterDetailPage::rebuildContent() {
     auto makeTile = [&](const QString& title, const QString& desc, theme::IconKind iconKind,
                         const QColor& iconColor, auto onClick) -> QPushButton* {
         auto* tile = new QPushButton(this);
-        tile->setMinimumHeight(124);
+        tile->setMinimumHeight(156);
+        tile->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
         tile->setCursor(Qt::PointingHandCursor);
         tile->setStyleSheet(QStringLiteral(
             "QPushButton { background-color: #FFFFFF; border: none; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
@@ -191,8 +192,8 @@ void PrinterDetailPage::rebuildContent() {
             "QPushButton QLabel { background: transparent; border: none; }"));
 
         auto* lay = new QVBoxLayout(tile);
-        lay->setContentsMargins(28, 22, 24, 22);
-        lay->setSpacing(10);
+        lay->setContentsMargins(28, 22, 24, 24);
+        lay->setSpacing(8);
 
         auto* iconLbl = new QLabel(tile);
         iconLbl->setFixedSize(28, 28);
@@ -204,6 +205,7 @@ void PrinterDetailPage::rebuildContent() {
         auto* dLbl = new QLabel(desc, tile);
         dLbl->setStyleSheet(QStringLiteral("font-size: 12px; color: #64748B;"));
         dLbl->setWordWrap(true);
+        dLbl->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
 
         lay->addWidget(iconLbl);
         lay->addWidget(tLbl);

@@ -287,7 +287,7 @@ void ConfigPage::rebuildRuleCards() {
         modeCombo->setCurrentIndex(p.isVirtualUsb ? 0 : 1);
 
         auto* lockLbl = new QLabel(
-            p.locked ? QStringLiteral("● Terkunci: %1").arg(p.lockedBy) : QStringLiteral("● Bebas"), rowFrame);
+            p.locked ? QStringLiteral("Terkunci: %1").arg(p.lockedBy) : QStringLiteral("Bebas"), rowFrame);
         lockLbl->setStyleSheet(p.locked
             ? QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;")
             : QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
@@ -304,7 +304,7 @@ void ConfigPage::rebuildRuleCards() {
                 setStatus(err, true);
                 return;
             }
-            lockLbl->setText(QStringLiteral("● Bebas"));
+            lockLbl->setText(QStringLiteral("Bebas"));
             lockLbl->setStyleSheet(QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
             kickBtn->setEnabled(false);
             setStatus(QStringLiteral("Lock dilepas."));
@@ -349,7 +349,7 @@ void ConfigPage::refreshDbAndLogs() {
                 QStringLiteral("%1 · %2 (%3 B)").arg(l.printerId, l.clientName).arg(l.bytesCount), rowFrame);
             info->setObjectName(QStringLiteral("CardMeta"));
             const bool ok = (l.status == QStringLiteral("ok"));
-            auto* st = new QLabel(ok ? QStringLiteral("● ok") : QStringLiteral("● %1").arg(l.status), rowFrame);
+            auto* st = new QLabel(ok ? QStringLiteral("ok") : l.status, rowFrame);
             st->setStyleSheet(ok
                 ? QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;")
                 : QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;"));

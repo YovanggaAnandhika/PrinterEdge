@@ -128,7 +128,7 @@ void PrintersPage::rebuildCards() {
 
         const QString modeText = p.isVirtualUsb ? QStringLiteral("Virtual USB") : QStringLiteral("Network");
         const QString stateText = p.locked ? QStringLiteral("Locked: %1").arg(p.lockedBy) : QStringLiteral("Tersedia");
-        auto* statusLbl = new QLabel(QStringLiteral("%1 · ● %2").arg(modeText, stateText), rowFrame);
+        auto* statusLbl = new QLabel(QStringLiteral("%1 — %2").arg(modeText, stateText), rowFrame);
         statusLbl->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
         statusLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         statusLbl->setStyleSheet(
