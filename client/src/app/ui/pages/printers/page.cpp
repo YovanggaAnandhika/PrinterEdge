@@ -13,6 +13,20 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
+    auto* pageHead = new QFrame(this);
+    pageHead->setObjectName(QStringLiteral("PageHead"));
+    pageHead->setStyleSheet(QStringLiteral("QFrame#PageHead { background: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    auto* headLay = new QVBoxLayout(pageHead);
+    headLay->setContentsMargins(28, 16, 28, 14);
+    headLay->setSpacing(2);
+    auto* hTitle = new QLabel(QStringLiteral("Printer"), pageHead);
+    hTitle->setObjectName(QStringLiteral("PageTitle"));
+    subLabel_ = new QLabel(QStringLiteral("Perangkat & Antrian"), pageHead);
+    subLabel_->setObjectName(QStringLiteral("PageSub"));
+    headLay->addWidget(hTitle);
+    headLay->addWidget(subLabel_);
+    root->addWidget(pageHead);
+
     auto* scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
     scroll->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border: none;"));
@@ -34,7 +48,7 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
 }
 
 void PrintersPage::setServerContext(const QString& serverLabel) {
-    Q_UNUSED(serverLabel);
+    subLabel_->setText(serverLabel);
 }
 
 void PrintersPage::setPrinters(const QVector<printedge::services::printer::PrinterItem>& printers) {

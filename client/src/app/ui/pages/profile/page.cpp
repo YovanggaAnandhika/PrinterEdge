@@ -17,8 +17,18 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
 
     auto* body = new QWidget(this);
     auto* bodyLay = new QVBoxLayout(body);
-    bodyLay->setContentsMargins(28, 24, 28, 24);
-    bodyLay->setSpacing(20);
+    bodyLay->setContentsMargins(28, 20, 28, 24);
+    bodyLay->setSpacing(18);
+
+    auto* hCol = new QVBoxLayout();
+    hCol->setSpacing(2);
+    auto* hTitle = new QLabel(QStringLiteral("Profil"), body);
+    hTitle->setObjectName(QStringLiteral("PageTitle"));
+    auto* hSub = new QLabel(QStringLiteral("Akun & Keamanan PIN"), body);
+    hSub->setObjectName(QStringLiteral("PageSub"));
+    hCol->addWidget(hTitle);
+    hCol->addWidget(hSub);
+    bodyLay->addLayout(hCol);
 
     // User header row
     auto* userRow = new QHBoxLayout();

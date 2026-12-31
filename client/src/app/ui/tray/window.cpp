@@ -49,11 +49,12 @@ TrayWindow::TrayWindow(QWidget* parent)
     sideLay->setSpacing(0);
 
     auto* brandBox = new QFrame(sidebar);
-    brandBox->setStyleSheet(QStringLiteral("border-bottom: 1px solid #E2E8F0; background: #FFFFFF;"));
+    brandBox->setObjectName(QStringLiteral("BrandBox"));
+    brandBox->setStyleSheet(QStringLiteral("QFrame#BrandBox { border: none; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }"));
     auto* brandLay = new QVBoxLayout(brandBox);
     brandLay->setContentsMargins(18, 16, 18, 14);
     brandLay->setSpacing(2);
-    brandTitle_ = new QLabel(QStringLiteral("PrintEdge-STB"), brandBox);
+    brandTitle_ = new QLabel(QStringLiteral("PrintEdge"), brandBox);
     brandTitle_->setObjectName(QStringLiteral("BrandTitle"));
     brandSub_ = new QLabel(QStringLiteral("Print Server"), brandBox);
     brandSub_->setObjectName(QStringLiteral("BrandSub"));
@@ -291,8 +292,8 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
         return;
     }
 
-    brandTitle_->setText(serverName.isEmpty() ? QStringLiteral("PrintEdge-STB") : serverName);
-    brandSub_->setText(QStringLiteral("Print Server"));
+    brandTitle_->setText(QStringLiteral("PrintEdge"));
+    brandSub_->setText(serverName.isEmpty() ? QStringLiteral("Print Server") : serverName);
     avatarBtn_->setText(username.left(1).toUpper());
 
     printerService_->startWatch();

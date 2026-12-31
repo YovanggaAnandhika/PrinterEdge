@@ -47,6 +47,16 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     topLay->setContentsMargins(28, 16, 28, 12);
     topLay->setSpacing(14);
 
+    auto* hCol = new QVBoxLayout();
+    hCol->setSpacing(2);
+    auto* hTitle = new QLabel(QStringLiteral("Konfigurasi"), topWrap);
+    hTitle->setObjectName(QStringLiteral("PageTitle"));
+    auto* hSub = new QLabel(QStringLiteral("Server & Database"), topWrap);
+    hSub->setObjectName(QStringLiteral("PageSub"));
+    hCol->addWidget(hTitle);
+    hCol->addWidget(hSub);
+    topLay->addLayout(hCol);
+
     viewStack_ = new QStackedWidget(topWrap);
 
     // View 0: Locked / Offline State

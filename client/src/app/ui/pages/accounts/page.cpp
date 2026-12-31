@@ -20,13 +20,20 @@ AccountsPage::AccountsPage(printedge::services::auth::AuthService* authService, 
     root->setSpacing(0);
 
     auto* actionBar = new QFrame(this);
-    actionBar->setStyleSheet(QStringLiteral("background-color: #F8FAFC; border-bottom: 1px solid #E2E8F0;"));
+    actionBar->setObjectName(QStringLiteral("ActionBar"));
+    actionBar->setStyleSheet(QStringLiteral("QFrame#ActionBar { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* topLay = new QHBoxLayout(actionBar);
-    topLay->setContentsMargins(28, 10, 28, 10);
+    topLay->setContentsMargins(28, 14, 28, 14);
     topLay->setSpacing(10);
 
-    auto* hint = new QLabel(QStringLiteral("Daftar Akun"), actionBar);
-    hint->setObjectName(QStringLiteral("CardMeta"));
+    auto* hCol = new QVBoxLayout();
+    hCol->setSpacing(2);
+    auto* hTitle = new QLabel(QStringLiteral("Akun"), actionBar);
+    hTitle->setObjectName(QStringLiteral("PageTitle"));
+    auto* hint = new QLabel(QStringLiteral("Manajemen Pengguna"), actionBar);
+    hint->setObjectName(QStringLiteral("PageSub"));
+    hCol->addWidget(hTitle);
+    hCol->addWidget(hint);
 
     auto* addBtn = new QPushButton(actionBar);
     addBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
@@ -42,7 +49,7 @@ AccountsPage::AccountsPage(printedge::services::auth::AuthService* authService, 
     refreshBtn->setToolTip(QStringLiteral("Refresh"));
     connect(refreshBtn, &QPushButton::clicked, this, &AccountsPage::refresh);
 
-    topLay->addWidget(hint);
+    topLay->addLayout(hCol);
     topLay->addStretch();
     topLay->addWidget(addBtn);
     topLay->addWidget(refreshBtn);
