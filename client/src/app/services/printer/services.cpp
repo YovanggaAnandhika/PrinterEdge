@@ -1,0 +1,36 @@
+#include "app/services/printer/services.hpp"
+#include "app/infra/device/os.hpp"
+
+namespace printedge::services::printer {
+
+PrinterService::PrinterService(core::grpcclient::GrpcChannel* channel, QObject* parent)
+    : QObject(parent), channel_(channel), repo_(channel, this), spool_(this) {
+    connect(&repo_, &PrinterRepository::printerConnected, this, &PrinterService::printerConnected);
+    connect(&repo_, &PrinterRepository::printerDisconnected, this, &PrinterService::printerDisconnected);
+    connect(&repo_, &PrinterRepository::printerUpdated, this, &PrinterService::printerUpdated);
+    connect(&repo_, &PrinterRepository::streamError, this, &PrinterService::streamError);
+}
+
+void PrinterService::startWatch() {
+    repo_.startWatchStream();
+}
+
+void PrinterService::stopWatch() {
+    spool_.stopAll();
+    repo_.stopWatchStream();
+}
+
+bool PrinterService::registerNetworkPrinter(const PrinterItem& item, QString& errorOut) {
+    const quint16 port = static_cast<quint16>(item.rawPort);
+    if (!spool_.startPort(channel_, item.id, port, errorOut)) {
+        return false;
+    }
+    const QString name = item.alias.isEmpty() ? item.product : item.alias;
+    return core::link::OsPrinter::registerNetworkPrinter(name, QStringLiteral("127.0.0.1"), port, errorOut);
+}
+
+bool PrinterService::sendTestPrint(const QString& printerId, QString& errorOut) const {
+    return core::link::SpoolBridge::sendTestPrint(channel_, printerId, errorOut);
+}
+
+} // namespace printedge::services::printer

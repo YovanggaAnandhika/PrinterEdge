@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package printedge.admin;
+
+import "admin/message.proto";
+
+service AdminService {
+  rpc GetConfig(GetConfigRequest) returns (ServerConfig);
+  rpc UpdateConfig(UpdateConfigRequest) returns (UpdateConfigResponse);
+  rpc KickLock(KickLockRequest) returns (KickLockResponse);
+  rpc GetDbStatus(GetDbStatusRequest) returns (DbStatusResponse);
+  rpc RunSeed(RunSeedRequest) returns (RunSeedResponse);
+}

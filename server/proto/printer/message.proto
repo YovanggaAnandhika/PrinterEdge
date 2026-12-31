@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package printedge.printer;
+
+enum PrinterMode {
+  PRINTER_MODE_UNSPECIFIED = 0;
+  PRINTER_MODE_VIRTUAL_USB = 1;
+  PRINTER_MODE_NETWORK = 2;
+}
+
+enum EventKind {
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_CONNECTED = 1;
+  EVENT_KIND_DISCONNECTED = 2;
+  EVENT_KIND_UPDATED = 3;
+}
+
+message PrinterInfo {
+  string id = 1;
+  uint32 vendor_id = 2;
+  uint32 product_id = 3;
+  string serial = 4;
+  string manufacturer = 5;
+  string product = 6;
+  string alias = 7;
+  string bus_id = 8;
+  PrinterMode mode = 9;
+  bool locked = 10;
+  string locked_by = 11;
+  uint32 raw_port = 12;
+}
+
+message ListPrintersRequest {}
+
+message ListPrintersResponse {
+  repeated PrinterInfo printers = 1;
+}
+
+message WatchRequest {}
+
+message PrinterEvent {
+  EventKind kind = 1;
+  PrinterInfo printer = 2;
+}
+
+message PrintChunk {
+  string printer_id = 1;
+  bytes data = 2;
+  bool eof = 3;
+}
+
+message PrintStatus {
+  string printer_id = 1;
+  uint64 bytes_written = 2;
+  bytes device_reply = 3;
+  bool done = 4;
+  string error = 5;
+}

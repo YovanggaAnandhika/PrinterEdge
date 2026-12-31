@@ -1,0 +1,53 @@
+#include "app/services/auth/repositories.hpp"
+
+namespace printedge::services::auth {
+
+AuthRepository::AuthRepository(core::grpcclient::GrpcChannel* channel) : channel_(channel) {}
+
+bool AuthRepository::login(const QString& password, const QString& clientName, LoginResult& out, QString& errorOut) {
+    auto* stub = channel_->authStub();
+    if (!stub) {
+        errorOut = QStringLiteral("Not connected to server");
+        return false;
+    }
+
+    ::grpc::ClientContext ctx;
+    printedge::auth::LoginRequest req;
+    req.set_password(password.toStdString());
+    req.set_client_name(clientName.toStdString());
+
+    printedge::auth::LoginResponse resp;
+    const auto st = stub->Login(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+
+    out.token = QString::fromStdString(resp.token());
+    out.isAdmin = (resp.role() == printedge::auth::ROLE_ADMIN);
+    out.expiresAtUnix = resp.expires_at_unix();
+    return true;
+}
+
+bool AuthRepository::changePassword(const QString& currentPw, const QString& newPw, bool adminRole, QString& errorOut) {
+    auto* stub = channel_->authStub();
+    if (!stub) return false;
+
+    ::grpc::ClientContext ctx;
+    channel_->attachAuth(ctx);
+
+    printedge::auth::ChangePasswordRequest req;
+    req.set_current_password(currentPw.toStdString());
+    req.set_new_password(newPw.toStdString());
+    req.set_target_role(adminRole ? printedge::auth::ROLE_ADMIN : printedge::auth::ROLE_USER);
+
+    printedge::auth::ChangePasswordResponse resp;
+    const auto st = stub->ChangePassword(&ctx, req, &resp);
+    if (!st.ok()) {
+        errorOut = QString::fromStdString(st.error_message());
+        return false;
+    }
+    return resp.ok();
+}
+
+} // namespace printedge::services::auth

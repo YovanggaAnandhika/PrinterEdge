@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package printedge.usb;
+
+import "usb/message.proto";
+
+service UsbService {
+  rpc Attach(AttachRequest) returns (AttachResponse);
+  rpc Detach(DetachRequest) returns (DetachResponse);
+  rpc TunnelStream(stream UsbPacket) returns (stream UsbPacket);
+}

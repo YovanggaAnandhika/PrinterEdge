@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package printedge.usb;
+
+message AttachRequest {
+  string printer_id = 1;
+  string client_name = 2;
+}
+
+message AttachResponse {
+  bool ok = 1;
+  string bus_id = 2;
+  uint32 usbip_port = 3;
+  uint64 lease_seconds = 4;
+  string message = 5;
+}
+
+message DetachRequest {
+  string printer_id = 1;
+}
+
+message DetachResponse {
+  bool ok = 1;
+}
+
+message UsbPacket {
+  string printer_id = 1;
+  bytes payload = 2;
+  bool keepalive = 3;
+}

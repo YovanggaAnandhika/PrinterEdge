@@ -1,0 +1,9 @@
+.git
+.DS_Store
+.cache
+client
+server/dist
+server/target
+*.db
+*.db-shm
+*.db-wal

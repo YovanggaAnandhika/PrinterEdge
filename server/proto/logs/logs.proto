@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package printedge.logs;
+
+import "logs/message.proto";
+
+service LogService {
+  rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
+}

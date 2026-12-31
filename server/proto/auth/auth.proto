@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package printedge.auth;
+
+import "auth/message.proto";
+
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+}

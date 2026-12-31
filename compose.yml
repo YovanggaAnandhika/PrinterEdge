@@ -1,0 +1,55 @@
+name: dka-printedge
+
+services:
+  core:
+    image: yovanggaanandhika/rust
+    container_name: printedge-core
+    hostname: printedge-core
+    pull_policy: always
+    restart: always
+    privileged: true
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2048M
+        reservations:
+          cpus: '0.50'
+          memory: 256M
+    environment:
+      CARGO_BUILD_JOBS: 2
+      PRINTEDGE_CONFIG: /home/app/printedge.json
+      RUST_LOG: info
+    volumes:
+      - type: bind
+        source: ./server
+        target: /home/app
+      - type: volume
+        source: core-target
+        target: /home/app/target
+      - type: bind
+        source: /etc/timezone
+        target: /etc/timezone
+        read_only: true
+      - type: bind
+        source: /etc/localtime
+        target: /etc/localtime
+        read_only: true
+      - type: bind
+        source: /dev/bus/usb
+        target: /dev/bus/usb
+    ports:
+      - target: 50051
+        published: 50051
+        host_ip: 0.0.0.0
+        protocol: tcp
+    networks:
+      - printedge-network
+
+volumes:
+  core-target:
+    driver: local
+
+networks:
+  printedge-network:
+    driver: bridge

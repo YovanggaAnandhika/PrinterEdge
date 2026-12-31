@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package printedge.auth;
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_USER = 1;
+  ROLE_ADMIN = 2;
+}
+
+message LoginRequest {
+  string password = 1;
+  string client_name = 2;
+}
+
+message LoginResponse {
+  string token = 1;
+  Role role = 2;
+  uint64 expires_at_unix = 3;
+}
+
+message VerifyRequest {
+  string token = 1;
+}
+
+message VerifyResponse {
+  bool valid = 1;
+  Role role = 2;
+}
+
+message ChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
+  Role target_role = 3;
+}
+
+message ChangePasswordResponse {
+  bool ok = 1;
+}

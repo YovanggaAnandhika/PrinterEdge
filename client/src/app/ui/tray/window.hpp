@@ -1,0 +1,73 @@
+#pragma once
+
+#include <QButtonGroup>
+#include <QLabel>
+#include <QMainWindow>
+#include <QPushButton>
+#include <QStackedWidget>
+#include <QSystemTrayIcon>
+#include <QVector>
+
+#include "app/infra/discovery/scanner.hpp"
+#include "app/infra/transport/channel.hpp"
+#include "app/services/admin/services.hpp"
+#include "app/services/auth/services.hpp"
+#include "app/services/logs/services.hpp"
+#include "app/services/printer/services.hpp"
+#include "app/services/usb/services.hpp"
+#include "app/ui/pages/config/page.hpp"
+#include "app/ui/pages/printers/page.hpp"
+#include "app/ui/pages/scan/page.hpp"
+
+namespace printedge::ui {
+
+class TrayWindow : public QMainWindow {
+    Q_OBJECT
+
+public:
+    explicit TrayWindow(QWidget* parent = nullptr);
+
+public slots:
+    void shutdown();
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
+private slots:
+    void onConnectRequested(const QString& host, quint16 port, const QString& password);
+    void onDisconnectClicked();
+    void onPrinterConnected(const printedge::services::printer::PrinterItem& item);
+    void onPrinterDisconnected(const QString& printerId);
+    void onPrinterUpdated(const printedge::services::printer::PrinterItem& item);
+    void onAttachUsb(const printedge::services::printer::PrinterItem& item);
+    void onDetachUsb(const printedge::services::printer::PrinterItem& item);
+    void onAddNetworkPrinter(const printedge::services::printer::PrinterItem& item);
+    void onTestPrint(const printedge::services::printer::PrinterItem& item);
+
+private:
+    void switchPage(int index);
+
+    printedge::core::grpcclient::GrpcChannel channel_;
+    printedge::core::scan::Scanner* scanner_ = nullptr;
+    printedge::services::auth::AuthService* authService_ = nullptr;
+    printedge::services::printer::PrinterService* printerService_ = nullptr;
+    printedge::services::logs::LogService* logService_ = nullptr;
+    printedge::services::usb::UsbService* usbService_ = nullptr;
+    printedge::services::admin::AdminService* adminService_ = nullptr;
+    QSystemTrayIcon* trayIcon_ = nullptr;
+
+    QPushButton* navScan_ = nullptr;
+    QPushButton* navPrinters_ = nullptr;
+    QPushButton* navConfig_ = nullptr;
+    QPushButton* disconnectBtn_ = nullptr;
+    QLabel* connBadge_ = nullptr;
+    QStackedWidget* stack_ = nullptr;
+
+    pages::ScanPage* scanPage_ = nullptr;
+    pages::PrintersPage* printersPage_ = nullptr;
+    pages::ConfigPage* configPage_ = nullptr;
+
+    QVector<printedge::services::printer::PrinterItem> printers_;
+};
+
+} // namespace printedge::ui

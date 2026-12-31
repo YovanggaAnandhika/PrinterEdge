@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package printedge.admin;
+
+import "printer/message.proto";
+
+message PrinterRule {
+  string printer_id = 1;
+  string alias = 2;
+  printer.PrinterMode mode = 3;
+}
+
+message ServerConfig {
+  string server_name = 1;
+  uint64 idle_release_seconds = 2;
+  repeated PrinterRule rules = 3;
+}
+
+message GetConfigRequest {}
+
+message UpdateConfigRequest {
+  ServerConfig config = 1;
+}
+
+message UpdateConfigResponse {
+  bool ok = 1;
+}
+
+message KickLockRequest {
+  string printer_id = 1;
+}
+
+message KickLockResponse {
+  bool ok = 1;
+}
+
+message GetDbStatusRequest {}
+
+message DbStatusResponse {
+  string driver = 1;
+  uint32 migrations_applied = 2;
+  uint64 total_logs = 3;
+}
+
+message RunSeedRequest {}
+
+message RunSeedResponse {
+  bool ok = 1;
+}
