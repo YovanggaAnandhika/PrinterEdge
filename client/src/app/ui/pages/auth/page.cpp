@@ -300,10 +300,13 @@ void AuthPage::rebuildServerCards() {
                                          QColor(isSelected ? QStringLiteral("#FFFFFF") : QStringLiteral("#475569"))));
         pickBtn->setIconSize(QSize(16, 16));
         pickBtn->setToolTip(QStringLiteral("Pilih"));
-        connect(pickBtn, &QPushButton::clicked, this, [this, endpoint]() {
+        connect(pickBtn, &QPushButton::clicked, this, [this, srv, endpoint]() {
             selectedEndpoint_ = endpoint;
             manualEdit_->setText(endpoint);
-            rebuildServerCards();
+            connectStatus_->setVisible(false);
+            QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+            settings.setValue(QStringLiteral("lastTarget"), endpoint);
+            goToPinStep(srv.host, srv.port, endpoint);
         });
 
         row->addLayout(col);
