@@ -190,14 +190,18 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     connect(uNextBtn, &QPushButton::clicked, this, &AuthPage::goToPinStep);
     connect(usernameEdit_, &QLineEdit::returnPressed, this, &AuthPage::goToPinStep);
 
+    auto* uFieldRow = new QHBoxLayout();
+    uFieldRow->setAlignment(Qt::AlignCenter);
+    uFieldRow->setSpacing(10);
+    uFieldRow->addWidget(usernameEdit_);
+    uFieldRow->addWidget(uNextBtn);
+
     uCenter->addWidget(uAvatar, 0, Qt::AlignCenter);
     uCenter->addWidget(uTitle);
     uCenter->addWidget(uSub);
     uCenter->addSpacing(6);
-    uCenter->addWidget(usernameEdit_, 0, Qt::AlignCenter);
+    uCenter->addLayout(uFieldRow);
     uCenter->addWidget(userErrorLabel_);
-    uCenter->addSpacing(4);
-    uCenter->addWidget(uNextBtn, 0, Qt::AlignCenter);
     uRoot->addLayout(uCenter);
 
     uRoot->addStretch();
@@ -284,24 +288,12 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     pinErrorLabel_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px;"));
     pinErrorLabel_->setVisible(false);
 
-    auto* loginBtn = new QPushButton(pinStep);
-    loginBtn->setFixedSize(46, 46);
-    loginBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #2563EB; border: none; border-radius: 23px; }"
-        "QPushButton:hover { background-color: #1D4ED8; }"));
-    loginBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
-    loginBtn->setIconSize(QSize(18, 18));
-    loginBtn->setToolTip(QStringLiteral("Masuk"));
-    connect(loginBtn, &QPushButton::clicked, this, &AuthPage::submitPin);
-
     pCenter->addWidget(pinAvatar_, 0, Qt::AlignCenter);
     pCenter->addWidget(pinTitle);
     pCenter->addWidget(pinUserLabel_);
     pCenter->addSpacing(8);
     pCenter->addLayout(boxesRow);
     pCenter->addWidget(pinErrorLabel_);
-    pCenter->addSpacing(6);
-    pCenter->addWidget(loginBtn, 0, Qt::AlignCenter);
     pRoot->addLayout(pCenter);
 
     pRoot->addStretch();
