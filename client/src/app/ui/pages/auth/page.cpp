@@ -357,8 +357,10 @@ void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) 
     const QString endpoint = QStringLiteral("%1:%2").arg(srv.host).arg(srv.port);
     for (auto& existing : servers_) {
         if (existing.name == srv.name && existing.port == srv.port) {
-            existing.printerCount = srv.printerCount;
-            rebuildServerCards();
+            if (existing.printerCount != srv.printerCount) {
+                existing.printerCount = srv.printerCount;
+                rebuildServerCards();
+            }
             return;
         }
     }
@@ -401,36 +403,38 @@ void AuthPage::rebuildServerCards() {
         const QString endpoint = QStringLiteral("%1:%2").arg(srv.host).arg(srv.port);
 
         auto* rowFrame = new QFrame(this);
+        rowFrame->setObjectName(QStringLiteral("ServerRow"));
+        rowFrame->setCursor(Qt::PointingHandCursor);
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame:hover { background-color: #F8FAFC; }"));
+            "QFrame#ServerRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+            "QFrame#ServerRow:hover { background-color: #F8FAFC; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 16, 28, 16);
         row->setSpacing(14);
 
         auto* iconLbl = new QLabel(rowFrame);
-        iconLbl->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         iconLbl->setPixmap(theme::makeIcon(theme::IconKind::Scan, QColor(QStringLiteral("#2563EB"))).pixmap(22, 22));
 
         auto* col = new QVBoxLayout();
         col->setSpacing(2);
         auto* name = new QLabel(srv.name, rowFrame);
         name->setObjectName(QStringLiteral("CardTitle"));
-        name->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         auto* host = new QLabel(endpoint, rowFrame);
         host->setObjectName(QStringLiteral("CardMeta"));
-        host->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
         col->addWidget(name);
         col->addWidget(host);
 
         auto* onlineLbl = new QLabel(
             QStringLiteral("● Online · %1 Printer").arg(srv.printerCount), rowFrame);
         onlineLbl->setStyleSheet(QStringLiteral(
-            "border: none; background: transparent; color: #059669; font-size: 12px; font-weight: 600;"));
+            "color: #059669; font-size: 12px; font-weight: 600;"));
 
         auto* connectBtn = new QPushButton(rowFrame);
-        connectBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
+        connectBtn->setFixedSize(36, 36);
+        connectBtn->setStyleSheet(QStringLiteral(
+            "QPushButton { background-color: #2563EB; border: none; border-radius: 8px; }"
+            "QPushButton:hover { background-color: #1D4ED8; }"));
         connectBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
         connectBtn->setIconSize(QSize(16, 16));
         connectBtn->setToolTip(QStringLiteral("Connect"));
