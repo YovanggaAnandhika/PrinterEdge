@@ -28,6 +28,7 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
     root->addWidget(pageHead);
 
     auto* scroll = new QScrollArea(this);
+    scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
     scroll->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border: none;"));
     auto* scrollContent = new QWidget(scroll);
@@ -86,14 +87,15 @@ void PrintersPage::rebuildCards() {
     for (const auto& p : printers_) {
         auto* rowFrame = new QFrame(this);
         rowFrame->setObjectName(QStringLiteral("PrinterRow"));
+        rowFrame->setMinimumHeight(84);
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
             "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"
             "QFrame#PrinterRow QLabel { background: transparent; border: none; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
-        row->setContentsMargins(28, 16, 28, 16);
-        row->setSpacing(14);
+        row->setContentsMargins(28, 22, 28, 22);
+        row->setSpacing(16);
 
         auto* iconLbl = new QLabel(rowFrame);
         iconLbl->setFixedSize(28, 28);
@@ -138,13 +140,13 @@ void PrintersPage::rebuildCards() {
                 "QPushButton:hover { background-color: #1D4ED8; }"));
             attachBtn->setIcon(theme::makeIcon(theme::IconKind::Usb, QColor(QStringLiteral("#FFFFFF"))));
             attachBtn->setIconSize(QSize(16, 16));
-            attachBtn->setToolTip(QStringLiteral("Attach Virtual USB"));
+            attachBtn->setToolTip(QStringLiteral("Hubungkan Virtual USB ke Laptop"));
 
             auto* detachBtn = new QPushButton(rowFrame);
             detachBtn->setObjectName(QStringLiteral("IconBtn"));
             detachBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
             detachBtn->setIconSize(QSize(16, 16));
-            detachBtn->setToolTip(QStringLiteral("Detach USB"));
+            detachBtn->setToolTip(QStringLiteral("Lepas Virtual USB"));
 
             connect(attachBtn, &QPushButton::clicked, this, [this, p]() { emit attachUsbRequested(p); });
             connect(detachBtn, &QPushButton::clicked, this, [this, p]() { emit detachUsbRequested(p); });
@@ -165,13 +167,13 @@ void PrintersPage::rebuildCards() {
             theme::IconKind::Network,
             QColor(p.isVirtualUsb ? QStringLiteral("#475569") : QStringLiteral("#FFFFFF"))));
         netBtn->setIconSize(QSize(16, 16));
-        netBtn->setToolTip(QStringLiteral("Add Network Printer"));
+        netBtn->setToolTip(QStringLiteral("Pasang sebagai Printer Jaringan (OS)"));
 
         auto* testBtn = new QPushButton(rowFrame);
         testBtn->setObjectName(QStringLiteral("IconBtn"));
         testBtn->setIcon(theme::makeIcon(theme::IconKind::TestPrint));
         testBtn->setIconSize(QSize(16, 16));
-        testBtn->setToolTip(QStringLiteral("Test Print"));
+        testBtn->setToolTip(QStringLiteral("Uji Cetak (Test Print)"));
 
         connect(netBtn, &QPushButton::clicked, this, [this, p]() { emit addNetworkRequested(p); });
         connect(testBtn, &QPushButton::clicked, this, [this, p]() { emit testPrintRequested(p); });

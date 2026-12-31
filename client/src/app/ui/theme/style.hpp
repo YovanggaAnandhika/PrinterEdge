@@ -13,6 +13,15 @@ inline QString appStyleSheet() {
             font-size: 13px;
         }
 
+        QToolTip {
+            background-color: #0F172A;
+            color: #FFFFFF;
+            border: 1px solid #1E293B;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
         /* Sidebar */
         QFrame#Sidebar {
             background-color: #FFFFFF;
