@@ -4,6 +4,7 @@
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QHostInfo>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QPushButton>
@@ -21,14 +22,13 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     stepStack_ = new QStackedWidget(this);
 
     // =========================================================================
-    // Step 0: Top Header Bar + Modern Server List + Manual Add Button
+    // Step 0: Top Header Bar + Full-Width Server List
     // =========================================================================
     auto* connectStep = new QWidget(stepStack_);
     auto* cRoot = new QVBoxLayout(connectStep);
     cRoot->setContentsMargins(0, 0, 0, 0);
     cRoot->setSpacing(0);
 
-    // Top Header UI (edge-to-edge)
     auto* topBar = new QFrame(connectStep);
     topBar->setObjectName(QStringLiteral("TopBar"));
     auto* header = new QHBoxLayout(topBar);
@@ -85,7 +85,6 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     header->addWidget(scanBtn);
     cRoot->addWidget(topBar);
 
-    // Full-Width Edge-to-Edge List
     auto* listContainer = new QWidget(connectStep);
     auto* listLay = new QVBoxLayout(listContainer);
     listLay->setContentsMargins(28, 20, 28, 20);
@@ -114,60 +113,151 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     connectStatus_ = new QLabel(listContainer);
     connectStatus_->setVisible(false);
     listLay->addWidget(connectStatus_);
-
     cRoot->addWidget(listContainer, 1);
-
     stepStack_->addWidget(connectStep);
 
     // =========================================================================
-    // Step 1: Halaman PIN (6-Digit PIN Boxes)
+    // Step 1: Halaman Username (Tanpa Card, iOS-Style)
+    // =========================================================================
+    auto* userStep = new QWidget(stepStack_);
+    userStep->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
+    auto* uRoot = new QVBoxLayout(userStep);
+    uRoot->setContentsMargins(28, 22, 28, 28);
+
+    auto* uTop = new QHBoxLayout();
+    auto* uBackBtn = new QPushButton(userStep);
+    uBackBtn->setObjectName(QStringLiteral("IconBtn"));
+    uBackBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
+    uBackBtn->setIconSize(QSize(15, 15));
+    uBackBtn->setToolTip(QStringLiteral("Kembali"));
+    connect(uBackBtn, &QPushButton::clicked, this, &AuthPage::resetToConnect);
+
+    userServerPill_ = new QLabel(userStep);
+    userServerPill_->setObjectName(QStringLiteral("PillBlue"));
+    uTop->addWidget(uBackBtn);
+    uTop->addStretch();
+    uTop->addWidget(userServerPill_);
+    uRoot->addLayout(uTop);
+
+    uRoot->addStretch();
+
+    auto* uCenter = new QVBoxLayout();
+    uCenter->setAlignment(Qt::AlignHCenter);
+    uCenter->setSpacing(14);
+
+    auto* uAvatar = new QLabel(userStep);
+    uAvatar->setFixedSize(64, 64);
+    uAvatar->setAlignment(Qt::AlignCenter);
+    uAvatar->setStyleSheet(QStringLiteral("background-color: #EFF6FF; border-radius: 32px;"));
+    uAvatar->setPixmap(theme::makeIcon(theme::IconKind::Printer, QColor(QStringLiteral("#2563EB"))).pixmap(28, 28));
+
+    auto* uTitle = new QLabel(QStringLiteral("Masuk"), userStep);
+    uTitle->setAlignment(Qt::AlignCenter);
+    uTitle->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700; color: #0F172A;"));
+
+    auto* uSub = new QLabel(QStringLiteral("Masukkan username perangkat"), userStep);
+    uSub->setAlignment(Qt::AlignCenter);
+    uSub->setStyleSheet(QStringLiteral("font-size: 13px; color: #64748B;"));
+
+    usernameEdit_ = new QLineEdit(userStep);
+    usernameEdit_->setFixedSize(300, 46);
+    usernameEdit_->setAlignment(Qt::AlignCenter);
+    usernameEdit_->setPlaceholderText(QStringLiteral("Username"));
+    usernameEdit_->setText(QHostInfo::localHostName());
+    usernameEdit_->setStyleSheet(QStringLiteral(
+        "QLineEdit { background-color: #F1F5F9; border: 1.5px solid #E2E8F0; border-radius: 14px; "
+        "font-size: 15px; font-weight: 500; color: #0F172A; padding: 0 16px; }"
+        "QLineEdit:focus { background-color: #FFFFFF; border: 1.5px solid #2563EB; }"));
+
+    userErrorLabel_ = new QLabel(userStep);
+    userErrorLabel_->setAlignment(Qt::AlignCenter);
+    userErrorLabel_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px;"));
+    userErrorLabel_->setVisible(false);
+
+    auto* uNextBtn = new QPushButton(userStep);
+    uNextBtn->setFixedSize(46, 46);
+    uNextBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; border: none; border-radius: 23px; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"));
+    uNextBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
+    uNextBtn->setIconSize(QSize(18, 18));
+    uNextBtn->setToolTip(QStringLiteral("Lanjut ke PIN"));
+    connect(uNextBtn, &QPushButton::clicked, this, &AuthPage::goToPinStep);
+    connect(usernameEdit_, &QLineEdit::returnPressed, this, &AuthPage::goToPinStep);
+
+    uCenter->addWidget(uAvatar, 0, Qt::AlignCenter);
+    uCenter->addWidget(uTitle);
+    uCenter->addWidget(uSub);
+    uCenter->addSpacing(6);
+    uCenter->addWidget(usernameEdit_, 0, Qt::AlignCenter);
+    uCenter->addWidget(userErrorLabel_);
+    uCenter->addSpacing(4);
+    uCenter->addWidget(uNextBtn, 0, Qt::AlignCenter);
+    uRoot->addLayout(uCenter);
+
+    uRoot->addStretch();
+    stepStack_->addWidget(userStep);
+
+    // =========================================================================
+    // Step 2: Halaman PIN (Tanpa Card, iOS-Style)
     // =========================================================================
     auto* pinStep = new QWidget(stepStack_);
+    pinStep->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
     auto* pRoot = new QVBoxLayout(pinStep);
-    pRoot->setContentsMargins(36, 28, 36, 28);
+    pRoot->setContentsMargins(28, 22, 28, 28);
 
-    auto* backRow = new QHBoxLayout();
-    auto* backBtn = new QPushButton(pinStep);
-    backBtn->setObjectName(QStringLiteral("IconBtn"));
-    backBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
-    backBtn->setIconSize(QSize(15, 15));
-    backBtn->setToolTip(QStringLiteral("Kembali"));
-    connect(backBtn, &QPushButton::clicked, this, &AuthPage::resetToConnect);
-    backRow->addWidget(backBtn);
-    backRow->addStretch();
-    pRoot->addLayout(backRow);
+    auto* pTop = new QHBoxLayout();
+    auto* pBackBtn = new QPushButton(pinStep);
+    pBackBtn->setObjectName(QStringLiteral("IconBtn"));
+    pBackBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
+    pBackBtn->setIconSize(QSize(15, 15));
+    pBackBtn->setToolTip(QStringLiteral("Kembali ke Username"));
+    connect(pBackBtn, &QPushButton::clicked, this, [this]() {
+        clearPinBoxes();
+        pinErrorLabel_->setVisible(false);
+        stepStack_->setCurrentIndex(1);
+        usernameEdit_->setFocus();
+    });
+    pTop->addWidget(pBackBtn);
+    pTop->addStretch();
+    pRoot->addLayout(pTop);
 
     pRoot->addStretch();
 
-    auto* pinCard = new QFrame(pinStep);
-    pinCard->setObjectName(QStringLiteral("Card"));
-    pinCard->setFixedWidth(380);
-    auto* pcLay = new QVBoxLayout(pinCard);
-    pcLay->setContentsMargins(28, 28, 28, 28);
-    pcLay->setSpacing(16);
+    auto* pCenter = new QVBoxLayout();
+    pCenter->setAlignment(Qt::AlignHCenter);
+    pCenter->setSpacing(14);
 
-    auto* pinTitle = new QLabel(QStringLiteral("Masukkan PIN"), pinCard);
-    pinTitle->setObjectName(QStringLiteral("PageTitle"));
+    pinAvatar_ = new QLabel(QStringLiteral("U"), pinStep);
+    pinAvatar_->setFixedSize(64, 64);
+    pinAvatar_->setAlignment(Qt::AlignCenter);
+    pinAvatar_->setStyleSheet(QStringLiteral(
+        "background-color: #EFF6FF; color: #1D4ED8; border-radius: 32px; font-size: 24px; font-weight: 700;"));
+
+    auto* pinTitle = new QLabel(QStringLiteral("Masukkan PIN"), pinStep);
     pinTitle->setAlignment(Qt::AlignCenter);
-    pinTargetLabel_ = new QLabel(pinCard);
-    pinTargetLabel_->setObjectName(QStringLiteral("CardMeta"));
-    pinTargetLabel_->setAlignment(Qt::AlignCenter);
-    pcLay->addWidget(pinTitle);
-    pcLay->addWidget(pinTargetLabel_);
+    pinTitle->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700; color: #0F172A;"));
+
+    pinUserLabel_ = new QLabel(pinStep);
+    pinUserLabel_->setAlignment(Qt::AlignCenter);
+    pinUserLabel_->setStyleSheet(QStringLiteral("font-size: 13px; color: #64748B;"));
 
     auto* boxesRow = new QHBoxLayout();
-    boxesRow->setSpacing(10);
+    boxesRow->setSpacing(12);
     boxesRow->setAlignment(Qt::AlignCenter);
     auto* digitVal = new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]")), this);
 
     for (int i = 0; i < 6; ++i) {
-        auto* box = new QLineEdit(pinCard);
-        box->setFixedSize(44, 50);
+        auto* box = new QLineEdit(pinStep);
+        box->setFixedSize(46, 54);
         box->setAlignment(Qt::AlignCenter);
         box->setMaxLength(1);
         box->setEchoMode(QLineEdit::Password);
         box->setValidator(digitVal);
-        box->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: 700;"));
+        box->setStyleSheet(QStringLiteral(
+            "QLineEdit { background-color: #F1F5F9; border: 1.5px solid #E2E8F0; border-radius: 14px; "
+            "font-size: 20px; font-weight: 700; color: #0F172A; }"
+            "QLineEdit:focus { background-color: #FFFFFF; border: 1.5px solid #2563EB; }"));
         box->installEventFilter(this);
 
         connect(box, &QLineEdit::textEdited, this, [this, i](const QString& txt) {
@@ -183,30 +273,31 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
         pinBoxes_.append(box);
         boxesRow->addWidget(box);
     }
-    pcLay->addLayout(boxesRow);
 
-    pinErrorLabel_ = new QLabel(pinCard);
+    pinErrorLabel_ = new QLabel(pinStep);
     pinErrorLabel_->setAlignment(Qt::AlignCenter);
     pinErrorLabel_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px;"));
     pinErrorLabel_->setVisible(false);
-    pcLay->addWidget(pinErrorLabel_);
 
-    auto* submitRow = new QHBoxLayout();
-    submitRow->setAlignment(Qt::AlignCenter);
-    auto* loginBtn = new QPushButton(pinCard);
-    loginBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
+    auto* loginBtn = new QPushButton(pinStep);
+    loginBtn->setFixedSize(46, 46);
+    loginBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; border: none; border-radius: 23px; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"));
     loginBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
-    loginBtn->setIconSize(QSize(16, 16));
+    loginBtn->setIconSize(QSize(18, 18));
     loginBtn->setToolTip(QStringLiteral("Masuk"));
     connect(loginBtn, &QPushButton::clicked, this, &AuthPage::submitPin);
-    submitRow->addWidget(loginBtn);
-    pcLay->addLayout(submitRow);
 
-    auto* centerRow = new QHBoxLayout();
-    centerRow->addStretch();
-    centerRow->addWidget(pinCard);
-    centerRow->addStretch();
-    pRoot->addLayout(centerRow);
+    pCenter->addWidget(pinAvatar_, 0, Qt::AlignCenter);
+    pCenter->addWidget(pinTitle);
+    pCenter->addWidget(pinUserLabel_);
+    pCenter->addSpacing(8);
+    pCenter->addLayout(boxesRow);
+    pCenter->addWidget(pinErrorLabel_);
+    pCenter->addSpacing(6);
+    pCenter->addWidget(loginBtn, 0, Qt::AlignCenter);
+    pRoot->addLayout(pCenter);
 
     pRoot->addStretch();
     stepStack_->addWidget(pinStep);
@@ -323,7 +414,7 @@ void AuthPage::rebuildServerCards() {
             connectStatus_->setVisible(false);
             QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
             settings.setValue(QStringLiteral("lastTarget"), endpoint);
-            goToPinStep(srv.host, srv.port, endpoint);
+            goToUsernameStep(srv.host, srv.port, endpoint);
         });
 
         row->addWidget(iconLbl);
@@ -336,19 +427,37 @@ void AuthPage::rebuildServerCards() {
     cardsLayout_->addStretch();
 }
 
-void AuthPage::goToPinStep(const QString& host, quint16 port, const QString& label) {
+void AuthPage::goToUsernameStep(const QString& host, quint16 port, const QString& label) {
     targetHost_ = host;
     targetPort_ = port;
-    pinTargetLabel_->setText(label);
+    userServerPill_->setText(label);
+    userErrorLabel_->setVisible(false);
+    stepStack_->setCurrentIndex(1);
+    usernameEdit_->setFocus();
+    usernameEdit_->selectAll();
+}
+
+void AuthPage::goToPinStep() {
+    enteredUsername_ = usernameEdit_->text().trimmed();
+    if (enteredUsername_.isEmpty()) {
+        userErrorLabel_->setText(QStringLiteral("Username tidak boleh kosong."));
+        userErrorLabel_->setVisible(true);
+        usernameEdit_->setFocus();
+        return;
+    }
+    userErrorLabel_->setVisible(false);
+    pinAvatar_->setText(enteredUsername_.left(1).toUpper());
+    pinUserLabel_->setText(QStringLiteral("%1 · %2:%3").arg(enteredUsername_, targetHost_).arg(targetPort_));
     pinErrorLabel_->setVisible(false);
     clearPinBoxes();
-    stepStack_->setCurrentIndex(1);
+    stepStack_->setCurrentIndex(2);
     if (!pinBoxes_.isEmpty()) pinBoxes_[0]->setFocus();
 }
 
 void AuthPage::resetToConnect() {
     clearPinBoxes();
     pinErrorLabel_->setVisible(false);
+    userErrorLabel_->setVisible(false);
     stepStack_->setCurrentIndex(0);
 }
 
@@ -359,7 +468,7 @@ void AuthPage::submitPin() {
         setPinError(QStringLiteral("Masukkan 6 digit PIN."));
         return;
     }
-    emit loginRequested(targetHost_, targetPort_, pin);
+    emit loginRequested(targetHost_, targetPort_, enteredUsername_, pin);
 }
 
 void AuthPage::clearPinBoxes() {

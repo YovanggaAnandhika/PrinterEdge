@@ -34,7 +34,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
-    void onLoginRequested(const QString& host, quint16 port, const QString& pin);
+    void onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
     void onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
     void onDisconnectClicked();
     void onPrinterConnected(const printedge::services::printer::PrinterItem& item);

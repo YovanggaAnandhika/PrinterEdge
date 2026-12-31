@@ -179,21 +179,21 @@ void TrayWindow::switchPage(int index) {
     }
 }
 
-void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QString& pin) {
+void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin) {
     printerService_->stopWatch();
     printers_.clear();
     printersPage_->setPrinters(printers_);
     authService_->connectTo(host, port);
 
     QString err;
-    if (!authService_->login(pin, QHostInfo::localHostName(), err)) {
+    if (!authService_->login(pin, username, err)) {
         authPage_->setPinError(QStringLiteral("PIN salah atau server tidak merespons."));
         return;
     }
 
     const QString roleStr = authService_->isAdmin() ? QStringLiteral("Admin") : QStringLiteral("User");
-    avatarLabel_->setText(authService_->isAdmin() ? QStringLiteral("A") : QStringLiteral("U"));
-    userRoleLabel_->setText(roleStr);
+    avatarLabel_->setText(username.left(1).toUpper());
+    userRoleLabel_->setText(QStringLiteral("%1 (%2)").arg(username, roleStr));
     userHostLabel_->setText(host);
     printersPage_->setServerContext(QStringLiteral("%1:%2 · %3").arg(host).arg(port).arg(roleStr));
 

@@ -24,7 +24,7 @@ public:
 
 signals:
     void scanRequested();
-    void loginRequested(const QString& host, quint16 port, const QString& pin);
+    void loginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
     void seederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
 
 protected:
@@ -33,23 +33,31 @@ protected:
 private:
     void rebuildServerCards();
     void openManualAdd();
-    void goToPinStep(const QString& host, quint16 port, const QString& label);
+    void goToUsernameStep(const QString& host, quint16 port, const QString& label);
+    void goToPinStep();
     void submitPin();
     void clearPinBoxes();
 
     QStackedWidget* stepStack_ = nullptr;
 
-    // Step 0: Header + Modern Server List
+    // Step 0: Server Discovery
     QVector<printedge::core::scan::DiscoveredServer> servers_;
     QString selectedEndpoint_;
     QLabel* countPill_ = nullptr;
     QVBoxLayout* cardsLayout_ = nullptr;
     QLabel* connectStatus_ = nullptr;
 
-    // Step 1: Halaman PIN
+    // Step 1: Halaman Username (iPhone-style, tanpa card)
     QString targetHost_;
     quint16 targetPort_ = 50051;
-    QLabel* pinTargetLabel_ = nullptr;
+    QLabel* userServerPill_ = nullptr;
+    QLineEdit* usernameEdit_ = nullptr;
+    QLabel* userErrorLabel_ = nullptr;
+
+    // Step 2: Halaman PIN (iPhone-style, tanpa card)
+    QString enteredUsername_;
+    QLabel* pinAvatar_ = nullptr;
+    QLabel* pinUserLabel_ = nullptr;
     QVector<QLineEdit*> pinBoxes_;
     QLabel* pinErrorLabel_ = nullptr;
 };
