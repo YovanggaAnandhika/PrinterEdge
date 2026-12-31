@@ -4,6 +4,7 @@
 client
 server/dist
 server/target
+server/pdfs
 *.db
 *.db-shm
 *.db-wal

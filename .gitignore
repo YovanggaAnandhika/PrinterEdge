@@ -4,6 +4,8 @@ client/.build/
 client/dist/
 server/dist/
 server/target/
+server/pdfs/
+pdfs/
 *.db
 *.db-shm
 *.db-wal

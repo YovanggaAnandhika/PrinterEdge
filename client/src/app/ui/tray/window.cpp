@@ -82,38 +82,37 @@ TrayWindow::TrayWindow(QWidget* parent)
     bodyLay->addStretch();
     sideLay->addWidget(sideBody, 1);
 
-    // Edge-to-Edge Avatar + Logout Footer
-    auto* footer = new QFrame(sidebar);
-    footer->setObjectName(QStringLiteral("SidebarFooter"));
-    auto* footLay = new QHBoxLayout(footer);
-    footLay->setContentsMargins(14, 12, 14, 12);
+    // Clean flat footer (no card/border)
+    auto* footLay = new QHBoxLayout();
+    footLay->setContentsMargins(16, 8, 16, 16);
     footLay->setSpacing(10);
 
-    avatarLabel_ = new QLabel(QStringLiteral("U"), footer);
+    avatarLabel_ = new QLabel(QStringLiteral("U"), sidebar);
     avatarLabel_->setObjectName(QStringLiteral("Avatar"));
-    avatarLabel_->setFixedSize(32, 32);
+    avatarLabel_->setFixedSize(30, 30);
     avatarLabel_->setAlignment(Qt::AlignCenter);
 
     auto* userCol = new QVBoxLayout();
-    userCol->setSpacing(1);
-    userRoleLabel_ = new QLabel(QStringLiteral("User"), footer);
+    userCol->setSpacing(0);
+    userRoleLabel_ = new QLabel(QStringLiteral("User"), sidebar);
     userRoleLabel_->setObjectName(QStringLiteral("CardTitle"));
-    userHostLabel_ = new QLabel(QStringLiteral("Offline"), footer);
+    userHostLabel_ = new QLabel(QStringLiteral("Offline"), sidebar);
     userHostLabel_->setObjectName(QStringLiteral("BrandSub"));
     userCol->addWidget(userRoleLabel_);
     userCol->addWidget(userHostLabel_);
 
-    auto* logoutBtn = new QPushButton(footer);
-    logoutBtn->setObjectName(QStringLiteral("IconDangerBtn"));
-    logoutBtn->setIcon(theme::makeIcon(theme::IconKind::Logout, QColor(QStringLiteral("#DC2626"))));
-    logoutBtn->setIconSize(QSize(15, 15));
+    auto* logoutBtn = new QPushButton(sidebar);
+    logoutBtn->setObjectName(QStringLiteral("IconBtn"));
+    logoutBtn->setStyleSheet(QStringLiteral("border: none; background: transparent;"));
+    logoutBtn->setIcon(theme::makeIcon(theme::IconKind::Logout, QColor(QStringLiteral("#64748B"))));
+    logoutBtn->setIconSize(QSize(16, 16));
     logoutBtn->setToolTip(QStringLiteral("Logout"));
     connect(logoutBtn, &QPushButton::clicked, this, &TrayWindow::onDisconnectClicked);
 
     footLay->addWidget(avatarLabel_);
     footLay->addLayout(userCol, 1);
     footLay->addWidget(logoutBtn);
-    sideLay->addWidget(footer);
+    sideLay->addLayout(footLay);
 
     stack_ = new QStackedWidget(shell);
     printersPage_ = new pages::PrintersPage(stack_);
@@ -206,7 +205,7 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
 
     const QString roleStr = authService_->isAdmin() ? QStringLiteral("Admin") : QStringLiteral("User");
     avatarLabel_->setText(username.left(1).toUpper());
-    userRoleLabel_->setText(QStringLiteral("%1 (%2)").arg(username, roleStr));
+    userRoleLabel_->setText(roleStr);
     userHostLabel_->setText(host);
     printersPage_->setServerContext(QStringLiteral("%1:%2 · %3").arg(host).arg(port).arg(roleStr));
 

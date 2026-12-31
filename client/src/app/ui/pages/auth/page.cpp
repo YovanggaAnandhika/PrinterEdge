@@ -352,8 +352,8 @@ void AuthPage::openManualAdd() {
 void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) {
     const QString endpoint = QStringLiteral("%1:%2").arg(srv.host).arg(srv.port);
     for (auto& existing : servers_) {
-        if (QStringLiteral("%1:%2").arg(existing.host).arg(existing.port) == endpoint) {
-            existing = srv;
+        if (existing.name == srv.name && existing.port == srv.port) {
+            existing.printerCount = srv.printerCount;
             rebuildServerCards();
             return;
         }

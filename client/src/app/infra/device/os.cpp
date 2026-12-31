@@ -11,10 +11,17 @@ bool OsPrinter::registerNetworkPrinter(const QString& name, const QString& host,
 
 #if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
     QProcess proc;
+#ifdef Q_OS_MACOS
+    const QString model = QStringLiteral("drv:///sample.drv/generic.ppd");
+#else
+    const QString model = QStringLiteral("raw");
+#endif
     proc.start(QStringLiteral("lpadmin"),
                {QStringLiteral("-p"), sanitized, QStringLiteral("-E"), QStringLiteral("-v"), uri,
-                QStringLiteral("-m"), QStringLiteral("everywhere")});
+                QStringLiteral("-m"), model});
     if (!proc.waitForFinished(5000)) {
+        proc.kill();
+        proc.waitForFinished(1000);
         errorOut = QStringLiteral("lpadmin timed out");
         return false;
     }
@@ -32,7 +39,13 @@ bool OsPrinter::registerNetworkPrinter(const QString& name, const QString& host,
                            .arg(name);
     QProcess proc;
     proc.start(QStringLiteral("powershell"), {QStringLiteral("-NoProfile"), QStringLiteral("-Command"), ps});
-    if (!proc.waitForFinished(8000) || proc.exitCode() != 0) {
+    if (!proc.waitForFinished(8000)) {
+        proc.kill();
+        proc.waitForFinished(1000);
+        errorOut = QStringLiteral("Add-Printer timed out");
+        return false;
+    }
+    if (proc.exitCode() != 0) {
         errorOut = QString::fromUtf8(proc.readAllStandardError()).trimmed();
         return false;
     }

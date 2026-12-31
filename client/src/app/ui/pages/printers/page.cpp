@@ -124,21 +124,31 @@ void PrintersPage::rebuildCards() {
         // Action row (icon-only)
         auto* actionRow = new QHBoxLayout();
         actionRow->setSpacing(8);
-        auto* attachBtn = new QPushButton(card);
-        attachBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
-        attachBtn->setIcon(theme::makeIcon(theme::IconKind::Usb, QColor(QStringLiteral("#FFFFFF"))));
-        attachBtn->setIconSize(QSize(16, 16));
-        attachBtn->setToolTip(QStringLiteral("Attach Virtual USB"));
 
-        auto* detachBtn = new QPushButton(card);
-        detachBtn->setObjectName(QStringLiteral("IconBtn"));
-        detachBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
-        detachBtn->setIconSize(QSize(16, 16));
-        detachBtn->setToolTip(QStringLiteral("Detach USB"));
+        if (p.isVirtualUsb) {
+            auto* attachBtn = new QPushButton(card);
+            attachBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
+            attachBtn->setIcon(theme::makeIcon(theme::IconKind::Usb, QColor(QStringLiteral("#FFFFFF"))));
+            attachBtn->setIconSize(QSize(16, 16));
+            attachBtn->setToolTip(QStringLiteral("Attach Virtual USB"));
+
+            auto* detachBtn = new QPushButton(card);
+            detachBtn->setObjectName(QStringLiteral("IconBtn"));
+            detachBtn->setIcon(theme::makeIcon(theme::IconKind::Detach));
+            detachBtn->setIconSize(QSize(16, 16));
+            detachBtn->setToolTip(QStringLiteral("Detach USB"));
+
+            connect(attachBtn, &QPushButton::clicked, this, [this, p]() { emit attachUsbRequested(p); });
+            connect(detachBtn, &QPushButton::clicked, this, [this, p]() { emit detachUsbRequested(p); });
+            actionRow->addWidget(attachBtn);
+            actionRow->addWidget(detachBtn);
+        }
 
         auto* netBtn = new QPushButton(card);
-        netBtn->setObjectName(QStringLiteral("IconBtn"));
-        netBtn->setIcon(theme::makeIcon(theme::IconKind::Network));
+        netBtn->setObjectName(p.isVirtualUsb ? QStringLiteral("IconBtn") : QStringLiteral("IconPrimaryBtn"));
+        netBtn->setIcon(theme::makeIcon(
+            theme::IconKind::Network,
+            QColor(p.isVirtualUsb ? QStringLiteral("#475569") : QStringLiteral("#FFFFFF"))));
         netBtn->setIconSize(QSize(16, 16));
         netBtn->setToolTip(QStringLiteral("Add Network Printer"));
 
@@ -148,13 +158,9 @@ void PrintersPage::rebuildCards() {
         testBtn->setIconSize(QSize(16, 16));
         testBtn->setToolTip(QStringLiteral("Test Print"));
 
-        connect(attachBtn, &QPushButton::clicked, this, [this, p]() { emit attachUsbRequested(p); });
-        connect(detachBtn, &QPushButton::clicked, this, [this, p]() { emit detachUsbRequested(p); });
         connect(netBtn, &QPushButton::clicked, this, [this, p]() { emit addNetworkRequested(p); });
         connect(testBtn, &QPushButton::clicked, this, [this, p]() { emit testPrintRequested(p); });
 
-        actionRow->addWidget(attachBtn);
-        actionRow->addWidget(detachBtn);
         actionRow->addWidget(netBtn);
         actionRow->addWidget(testBtn);
         actionRow->addStretch();
