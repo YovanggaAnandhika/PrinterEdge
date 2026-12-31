@@ -7,7 +7,6 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPushButton>
-#include <QRegularExpressionValidator>
 #include <QScrollArea>
 
 namespace printedge::ui::pages {
@@ -20,7 +19,6 @@ AccountsPage::AccountsPage(printedge::services::auth::AuthService* authService, 
 
     viewStack_ = new QStackedWidget(this);
 
-    // Page 0: Account List
     auto* listPage = new QWidget(viewStack_);
     auto* listPageLay = new QVBoxLayout(listPage);
     listPageLay->setContentsMargins(0, 0, 0, 0);
@@ -80,102 +78,14 @@ AccountsPage::AccountsPage(printedge::services::auth::AuthService* authService, 
     listPageLay->addWidget(statusLbl_);
     viewStack_->addWidget(listPage);
 
-    // Page 1: Create / Edit Account Page (edge-to-edge, full-width bottom Save)
-    auto* formPage = new QWidget(viewStack_);
-    formPage->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
-    auto* formPageLay = new QVBoxLayout(formPage);
-    formPageLay->setContentsMargins(0, 0, 0, 0);
-    formPageLay->setSpacing(0);
-
-    auto* formHead = new QFrame(formPage);
-    formHead->setObjectName(QStringLiteral("FormHead"));
-    formHead->setStyleSheet(QStringLiteral(
-        "QFrame#FormHead { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
-    auto* fhLay = new QHBoxLayout(formHead);
-    fhLay->setContentsMargins(24, 16, 28, 16);
-    fhLay->setSpacing(14);
-
-    auto* backBtn = new QPushButton(formHead);
-    backBtn->setFixedSize(36, 36);
-    backBtn->setCursor(Qt::PointingHandCursor);
-    backBtn->setToolTip(QStringLiteral("Kembali ke Daftar Akun (Esc)"));
-    backBtn->setIcon(theme::makeIcon(theme::IconKind::Back));
-    backBtn->setIconSize(QSize(16, 16));
-    backBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
-        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
-    connect(backBtn, &QPushButton::clicked, this, &AccountsPage::backToList);
-
-    auto* fCol = new QVBoxLayout();
-    fCol->setSpacing(2);
-    formTitleLbl_ = new QLabel(QStringLiteral("Tambah Akun"), formHead);
-    formTitleLbl_->setObjectName(QStringLiteral("PageTitle"));
-    formSubLbl_ = new QLabel(QStringLiteral("Buat pengguna baru"), formHead);
-    formSubLbl_->setObjectName(QStringLiteral("PageSub"));
-    fCol->addWidget(formTitleLbl_);
-    fCol->addWidget(formSubLbl_);
-
-    fhLay->addWidget(backBtn);
-    fhLay->addLayout(fCol, 1);
-    formPageLay->addWidget(formHead);
-
-    auto makeFieldRow = [&](const QString& title, const QString& hintText, QWidget* ctrl) {
-        auto* rowFrame = new QFrame(formPage);
-        rowFrame->setObjectName(QStringLiteral("FormRow"));
-        rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame#FormRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
-        auto* row = new QHBoxLayout(rowFrame);
-        row->setContentsMargins(28, 18, 28, 18);
-        row->setSpacing(16);
-        auto* left = new QVBoxLayout();
-        left->setSpacing(2);
-        auto* lbl = new QLabel(title, rowFrame);
-        lbl->setObjectName(QStringLiteral("CardTitle"));
-        auto* sub = new QLabel(hintText, rowFrame);
-        sub->setObjectName(QStringLiteral("CardMeta"));
-        left->addWidget(lbl);
-        left->addWidget(sub);
-        row->addLayout(left, 1);
-        row->addWidget(ctrl);
-        formPageLay->addWidget(rowFrame);
-    };
-
-    userEdit_ = new QLineEdit(formPage);
-    userEdit_->setFixedWidth(260);
-    userEdit_->setPlaceholderText(QStringLiteral("Username"));
-
-    roleCombo_ = new QComboBox(formPage);
-    roleCombo_->setFixedWidth(260);
-    roleCombo_->addItems({QStringLiteral("User"), QStringLiteral("Admin")});
-
-    pinEdit_ = new QLineEdit(formPage);
-    pinEdit_->setFixedWidth(260);
-    pinEdit_->setEchoMode(QLineEdit::Password);
-    pinEdit_->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{0,6}")), formPage));
-    pinEdit_->setPlaceholderText(QStringLiteral("PIN 6 digit"));
-
-    makeFieldRow(QStringLiteral("Username"), QStringLiteral("Identitas login pengguna"), userEdit_);
-    makeFieldRow(QStringLiteral("Role"), QStringLiteral("Hak akses pada server PrintEdge"), roleCombo_);
-    makeFieldRow(QStringLiteral("PIN"), QStringLiteral("Kode akses 6 digit angka"), pinEdit_);
-
-    formPageLay->addStretch();
-
-    formStatusLbl_ = new QLabel(formPage);
-    formStatusLbl_->setContentsMargins(28, 10, 28, 10);
-    formStatusLbl_->setVisible(false);
-    formPageLay->addWidget(formStatusLbl_);
-
-    auto* saveFullBtn = new QPushButton(QStringLiteral("Simpan Akun"), formPage);
-    saveFullBtn->setMinimumHeight(48);
-    saveFullBtn->setCursor(Qt::PointingHandCursor);
-    saveFullBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #1D4ED8; }"
-        "QPushButton:pressed { background-color: #1E40AF; }"));
-    connect(saveFullBtn, &QPushButton::clicked, this, &AccountsPage::onSaveForm);
-    formPageLay->addWidget(saveFullBtn);
-
-    viewStack_->addWidget(formPage);
+    formPage_ = new AccountFormPage(authService_, viewStack_);
+    connect(formPage_, &AccountFormPage::backRequested, this, &AccountsPage::backToList);
+    connect(formPage_, &AccountFormPage::saved, this, [this]() {
+        backToList();
+        setStatus(QStringLiteral("Akun tersimpan."));
+        refresh();
+    });
+    viewStack_->addWidget(formPage_);
     root->addWidget(viewStack_, 1);
 }
 
@@ -218,8 +128,8 @@ void AccountsPage::refresh() {
         connect(rowFrame, &QWidget::customContextMenuRequested, this, [this, rowFrame, acc](const QPoint& pos) {
             QMenu menu(this);
             menu.setStyleSheet(QStringLiteral(
-                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; padding: 4px; }"
-                "QMenu::item { padding: 8px 16px; color: #0F172A; }"
+                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 0px; padding: 0px; }"
+                "QMenu::item { padding: 10px 20px; color: #0F172A; }"
                 "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
             menu.addAction(QStringLiteral("Edit Akun"), this, [this, acc]() {
                 openForm(acc.username, acc.isAdmin, true);
@@ -291,14 +201,7 @@ void AccountsPage::backToList() {
 }
 
 void AccountsPage::openForm(const QString& username, bool isAdmin, bool isEdit) {
-    isEditMode_ = isEdit;
-    formTitleLbl_->setText(isEdit ? QStringLiteral("Edit Akun") : QStringLiteral("Tambah Akun"));
-    formSubLbl_->setText(isEdit ? QStringLiteral("Perbarui role atau PIN pengguna") : QStringLiteral("Buat pengguna baru"));
-    userEdit_->setText(username);
-    userEdit_->setReadOnly(isEdit);
-    roleCombo_->setCurrentIndex(isAdmin ? 1 : 0);
-    pinEdit_->clear();
-    formStatusLbl_->setVisible(false);
+    formPage_->open(username, isAdmin, isEdit);
     viewStack_->setCurrentIndex(1);
     emit breadcrumbChanged(isEdit ? QStringLiteral("Pengaturan  /  Akun  /  Edit Akun")
                                   : QStringLiteral("Pengaturan  /  Akun  /  Tambah Akun"));
@@ -306,33 +209,6 @@ void AccountsPage::openForm(const QString& username, bool isAdmin, bool isEdit) 
 
 void AccountsPage::onAddAccount() {
     openForm(QString(), false, false);
-}
-
-void AccountsPage::onSaveForm() {
-    const QString uname = userEdit_->text().trimmed();
-    if (uname.isEmpty()) {
-        formStatusLbl_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
-        formStatusLbl_->setText(QStringLiteral("Username wajib diisi."));
-        formStatusLbl_->setVisible(true);
-        return;
-    }
-    if (pinEdit_->text().size() < 4) {
-        formStatusLbl_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
-        formStatusLbl_->setText(QStringLiteral("PIN minimal 4 digit."));
-        formStatusLbl_->setVisible(true);
-        return;
-    }
-
-    QString err;
-    if (!authService_->createAccount(uname, roleCombo_->currentIndex() == 1, pinEdit_->text(), err)) {
-        formStatusLbl_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
-        formStatusLbl_->setText(err);
-        formStatusLbl_->setVisible(true);
-        return;
-    }
-    backToList();
-    setStatus(QStringLiteral("Akun tersimpan."));
-    refresh();
 }
 
 bool AccountsPage::eventFilter(QObject* watched, QEvent* event) {

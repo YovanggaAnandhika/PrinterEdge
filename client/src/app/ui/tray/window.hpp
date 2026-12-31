@@ -1,6 +1,5 @@
 #pragma once
 
-#include <QButtonGroup>
 #include <QLabel>
 #include <QMainWindow>
 #include <QPushButton>
@@ -16,6 +15,7 @@
 #include "app/services/logs/services.hpp"
 #include "app/services/printer/services.hpp"
 #include "app/services/usb/services.hpp"
+#include "app/ui/components/sidebar/widget.hpp"
 #include "app/ui/pages/accounts/page.hpp"
 #include "app/ui/pages/auth/page.hpp"
 #include "app/ui/pages/config/page.hpp"
@@ -70,13 +70,8 @@ private:
     QStackedWidget* rootStack_ = nullptr;
     pages::AuthPage* authPage_ = nullptr;
 
-    QLabel* brandTitle_ = nullptr;
-    QLabel* brandSub_ = nullptr;
+    components::SidebarWidget* sidebar_ = nullptr;
     QLabel* breadcrumbLabel_ = nullptr;
-    QButtonGroup* navGroup_ = nullptr;
-    QPushButton* navPrinters_ = nullptr;
-    QPushButton* navConfig_ = nullptr;
-    QPushButton* navAccounts_ = nullptr;
     QLabel* headerUserLabel_ = nullptr;
     QLabel* headerRoleLabel_ = nullptr;
     QPushButton* avatarBtn_ = nullptr;

@@ -1,11 +1,9 @@
 #pragma once
 
-#include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QSpinBox>
 #include <QStackedWidget>
-#include <QVBoxLayout>
 #include <QVector>
 #include <QWidget>
 
@@ -13,6 +11,8 @@
 #include "app/services/auth/services.hpp"
 #include "app/services/logs/services.hpp"
 #include "app/services/printer/model.hpp"
+#include "app/ui/pages/config/database.hpp"
+#include "app/ui/pages/config/rules.hpp"
 
 namespace printedge::ui::pages {
 
@@ -33,23 +33,14 @@ signals:
     void viewPrinterRequested(const printedge::services::printer::PrinterItem& item);
     void breadcrumbChanged(const QString& text);
 
-protected:
-    bool eventFilter(QObject* watched, QEvent* event) override;
-
 private slots:
     void onSave();
     void onSaveRule();
-    void onRunSeed();
 
 private:
-    void openRuleEdit(const printedge::services::printer::PrinterItem& item);
-    void kickPrinterLock(const QString& printerId);
-    void rebuildRuleCards();
-    void refreshDbAndLogs();
     void setStatus(const QString& msg, bool isError = false);
 
     printedge::services::auth::AuthService* authService_ = nullptr;
-    printedge::services::logs::LogService* logService_ = nullptr;
     printedge::services::admin::AdminService* adminService_ = nullptr;
     QVector<printedge::services::printer::PrinterItem> printers_;
 
@@ -59,17 +50,9 @@ private:
 
     QLineEdit* serverNameEdit_ = nullptr;
     QSpinBox* idleSpin_ = nullptr;
-    QVBoxLayout* rulesLayout_ = nullptr;
-
-    QString editRuleId_;
-    QLineEdit* ruleAliasEdit_ = nullptr;
-    QComboBox* ruleModeCombo_ = nullptr;
-    QLabel* ruleEditStatus_ = nullptr;
-
-    QLabel* dbDriverPill_ = nullptr;
-    QLabel* dbMigPill_ = nullptr;
-    QLabel* dbLogPill_ = nullptr;
-    QVBoxLayout* logsLayout_ = nullptr;
+    ConfigRulesTab* rulesTab_ = nullptr;
+    ConfigDatabaseTab* dbTab_ = nullptr;
+    RuleEditPage* ruleEditPage_ = nullptr;
 
     QWidget* bottomBar_ = nullptr;
     QLabel* statusLabel_ = nullptr;

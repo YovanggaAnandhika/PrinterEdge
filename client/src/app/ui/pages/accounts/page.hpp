@@ -1,13 +1,12 @@
 #pragma once
 
-#include <QComboBox>
 #include <QLabel>
-#include <QLineEdit>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
 #include "app/services/auth/services.hpp"
+#include "app/ui/pages/accounts/form.hpp"
 
 namespace printedge::ui::pages {
 
@@ -28,7 +27,6 @@ protected:
 
 private slots:
     void onAddAccount();
-    void onSaveForm();
 
 private:
     void openForm(const QString& username, bool isAdmin, bool isEdit);
@@ -36,16 +34,9 @@ private:
 
     printedge::services::auth::AuthService* authService_ = nullptr;
     QStackedWidget* viewStack_ = nullptr;
+    AccountFormPage* formPage_ = nullptr;
     QVBoxLayout* listLayout_ = nullptr;
     QLabel* statusLbl_ = nullptr;
-
-    QLabel* formTitleLbl_ = nullptr;
-    QLabel* formSubLbl_ = nullptr;
-    QLineEdit* userEdit_ = nullptr;
-    QComboBox* roleCombo_ = nullptr;
-    QLineEdit* pinEdit_ = nullptr;
-    QLabel* formStatusLbl_ = nullptr;
-    bool isEditMode_ = false;
 };
 
 } // namespace printedge::ui::pages
