@@ -373,6 +373,7 @@ void TrayWindow::onPrinterConnected(const printedge::services::printer::PrinterI
         if (p.id == item.id) {
             p = item;
             printersPage_->setPrinters(printers_);
+            configPage_->updatePrinters(printers_);
             if (stack_->currentIndex() == 4 && printerDetailPage_->currentPrinterId() == item.id) {
                 printerDetailPage_->setPrinter(item);
             }
@@ -381,6 +382,7 @@ void TrayWindow::onPrinterConnected(const printedge::services::printer::PrinterI
     }
     printers_.append(item);
     printersPage_->setPrinters(printers_);
+    configPage_->updatePrinters(printers_);
 }
 
 void TrayWindow::onPrinterDisconnected(const QString& printerId) {
@@ -389,6 +391,7 @@ void TrayWindow::onPrinterDisconnected(const QString& printerId) {
                        [&](const auto& p) { return p.id == printerId; }),
         printers_.end());
     printersPage_->setPrinters(printers_);
+    configPage_->updatePrinters(printers_);
     if (stack_->currentIndex() == 4 && printerDetailPage_->currentPrinterId() == printerId) {
         sidebar_->setActiveNav(0);
         switchPage(0);

@@ -207,6 +207,13 @@ void ConfigPage::refresh(const QVector<printedge::services::printer::PrinterItem
     dbTab_->refresh();
 }
 
+void ConfigPage::updatePrinters(const QVector<printedge::services::printer::PrinterItem>& printers) {
+    printers_ = printers;
+    if (rulesTab_) {
+        rulesTab_->setPrinters(printers_);
+    }
+}
+
 void ConfigPage::backToTabs() {
     if (!authService_->isLoggedIn() || !authService_->isAdmin()) return;
     viewStack_->setCurrentIndex(1);

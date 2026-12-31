@@ -72,14 +72,37 @@ pub async fn extend_lease(registry: &UsbRegistry, printer_id: &str, client_name:
 }
 
 pub async fn run_lease_reaper(registry: UsbRegistry) {
+    let mut rx = registry.subscribe();
     loop {
-        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
         let now = now_unix();
+        let mut next_exp: Option<u64> = None;
+
         for printer in registry.list().await {
-            if printer.locked_by.is_some() && printer.lease_expires_at > 0 && printer.lease_expires_at <= now {
-                info!("Idle lease expired for {}, releasing lock", printer.id);
-                unbind_usbip(&printer.bus_id);
-                registry.set_lock(&printer.id, None, 0).await;
+            if printer.locked_by.is_some() && printer.lease_expires_at > 0 {
+                if printer.lease_expires_at <= now {
+                    info!("Idle lease expired for {}, releasing lock", printer.id);
+                    unbind_usbip(&printer.bus_id);
+                    registry.set_lock(&printer.id, None, 0).await;
+                } else {
+                    next_exp = Some(match next_exp {
+                        Some(cur) => cur.min(printer.lease_expires_at),
+                        None => printer.lease_expires_at,
+                    });
+                }
+            }
+        }
+
+        match next_exp {
+            Some(exp) => {
+                let wait_secs = exp.saturating_sub(now_unix());
+                let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(wait_secs);
+                tokio::select! {
+                    _ = tokio::time::sleep_until(deadline) => {}
+                    _ = rx.recv() => {}
+                }
+            }
+            None => {
+                let _ = rx.recv().await;
             }
         }
     }
@@ -93,7 +116,7 @@ fn bind_usbip(bus_id: &str) {
     }
 }
 
-fn unbind_usbip(bus_id: &str) {
+pub fn unbind_usbip(bus_id: &str) {
     if cfg!(target_os = "linux") {
         if let Err(e) = Command::new("usbip").args(["unbind", "-b", bus_id]).output() {
             warn!("usbip unbind {bus_id} skipped: {e}");

@@ -66,7 +66,9 @@ async fn refresh_all(registry: &UsbRegistry, tracked: &mut HashMap<String, UsbPr
 
     for id in removed {
         info!("USB printer disconnected: {id}");
-        tracked.remove(&id);
+        if let Some(old) = tracked.remove(&id) {
+            super::host::unbind_usbip(&old.bus_id);
+        }
         registry.remove(&id).await;
     }
 

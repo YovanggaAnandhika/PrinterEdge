@@ -1,6 +1,5 @@
 #pragma once
 
-#include <QCheckBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QStackedWidget>
@@ -9,6 +8,8 @@
 #include <QWidget>
 
 #include "app/infra/discovery/scanner.hpp"
+#include "app/ui/pages/auth/manual.hpp"
+#include "app/ui/pages/auth/seeder.hpp"
 
 namespace printedge::ui::pages {
 
@@ -65,12 +66,8 @@ private:
     QVector<QLineEdit*> pinBoxes_;
     QLabel* pinErrorLabel_ = nullptr;
 
-    // Step 3: Tambah Server Manual
-    QLineEdit* manualEndpointEdit_ = nullptr;
-
-    // Step 4: Database Seeder
-    QLineEdit* seederPinEdit_ = nullptr;
-    QCheckBox* seederDemoCheck_ = nullptr;
+    ManualServerStep* manualStep_ = nullptr;
+    SeederStep* seederStep_ = nullptr;
 };
 
 } // namespace printedge::ui::pages

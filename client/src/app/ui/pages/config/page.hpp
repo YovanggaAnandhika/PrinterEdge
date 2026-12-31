@@ -26,6 +26,7 @@ public:
                QWidget* parent = nullptr);
 
     void refresh(const QVector<printedge::services::printer::PrinterItem>& printers);
+    void updatePrinters(const QVector<printedge::services::printer::PrinterItem>& printers);
     bool isInRuleEdit() const { return viewStack_ && viewStack_->currentIndex() == 2; }
     void backToTabs();
 
