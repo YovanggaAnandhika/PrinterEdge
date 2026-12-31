@@ -41,14 +41,20 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
+    auto* topBar = new QFrame(this);
+    topBar->setObjectName(QStringLiteral("TopBar"));
+    auto* topBarLay = new QHBoxLayout(topBar);
+    topBarLay->setContentsMargins(28, 16, 28, 16);
+    auto* title = new QLabel(QStringLiteral("Konfigurasi"), topBar);
+    title->setObjectName(QStringLiteral("PageTitle"));
+    topBarLay->addWidget(title);
+    topBarLay->addStretch();
+    root->addWidget(topBar);
+
     auto* topWrap = new QWidget(this);
     auto* topLay = new QVBoxLayout(topWrap);
-    topLay->setContentsMargins(28, 24, 28, 12);
+    topLay->setContentsMargins(28, 16, 28, 12);
     topLay->setSpacing(14);
-
-    auto* title = new QLabel(QStringLiteral("Konfigurasi"), topWrap);
-    title->setObjectName(QStringLiteral("PageTitle"));
-    topLay->addWidget(title);
 
     viewStack_ = new QStackedWidget(topWrap);
 

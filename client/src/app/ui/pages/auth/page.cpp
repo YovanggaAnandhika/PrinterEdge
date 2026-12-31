@@ -4,6 +4,7 @@
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QPushButton>
 #include <QRegularExpressionValidator>
@@ -20,63 +21,92 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     stepStack_ = new QStackedWidget(this);
 
     // =========================================================================
-    // Step 0: Halaman Connect (Pilih Server + Tombol Scan & Seeder)
+    // Step 0: Top Header Bar + Modern Server List + Manual Add Button
     // =========================================================================
     auto* connectStep = new QWidget(stepStack_);
     auto* cRoot = new QVBoxLayout(connectStep);
     cRoot->setContentsMargins(0, 0, 0, 0);
     cRoot->setSpacing(0);
 
-    auto* topWrap = new QWidget(connectStep);
-    auto* topLay = new QVBoxLayout(topWrap);
-    topLay->setContentsMargins(36, 28, 36, 16);
-    topLay->setSpacing(16);
+    // Top Header UI (edge-to-edge)
+    auto* topBar = new QFrame(connectStep);
+    topBar->setObjectName(QStringLiteral("TopBar"));
+    auto* header = new QHBoxLayout(topBar);
+    header->setContentsMargins(28, 16, 28, 16);
+    header->setSpacing(10);
 
-    auto* header = new QHBoxLayout();
     auto* brandCol = new QVBoxLayout();
     brandCol->setSpacing(2);
-    auto* title = new QLabel(QStringLiteral("PrintEdge"), topWrap);
+    auto* title = new QLabel(QStringLiteral("PrintEdge"), topBar);
     title->setObjectName(QStringLiteral("PageTitle"));
-    auto* sub = new QLabel(QStringLiteral("Print Server"), topWrap);
+    auto* sub = new QLabel(QStringLiteral("Print Server"), topBar);
     sub->setObjectName(QStringLiteral("BrandSub"));
     brandCol->addWidget(title);
     brandCol->addWidget(sub);
 
-    auto* seederBtn = new QPushButton(topWrap);
+    auto* addManualBtn = new QPushButton(topBar);
+    addManualBtn->setObjectName(QStringLiteral("IconBtn"));
+    addManualBtn->setIcon(theme::makeIcon(theme::IconKind::Plus));
+    addManualBtn->setIconSize(QSize(16, 16));
+    addManualBtn->setToolTip(QStringLiteral("Tambah Server Manual"));
+    connect(addManualBtn, &QPushButton::clicked, this, &AuthPage::openManualAdd);
+
+    auto* seederBtn = new QPushButton(topBar);
     seederBtn->setObjectName(QStringLiteral("IconBtn"));
     seederBtn->setIcon(theme::makeIcon(theme::IconKind::Key));
     seederBtn->setIconSize(QSize(16, 16));
     seederBtn->setToolTip(QStringLiteral("Seeder Database"));
     connect(seederBtn, &QPushButton::clicked, this, [this]() {
-        const QString target = manualEdit_->text().trimmed();
-        if (target.isEmpty()) {
-            setSeederFeedback(QStringLiteral("Pilih atau isi IP:50051 terlebih dahulu."), true);
+        if (selectedEndpoint_.isEmpty()) {
+            setSeederFeedback(QStringLiteral("Pilih atau tambah server terlebih dahulu."), true);
             return;
         }
         dialogs::SeederDialog dlg(this);
         if (dlg.exec() == QDialog::Accepted) {
-            const QString host = target.section(':', 0, 0);
+            const QString host = selectedEndpoint_.section(':', 0, 0);
             bool okPort = false;
-            quint16 port = target.section(':', 1, 1).toUShort(&okPort);
+            quint16 port = selectedEndpoint_.section(':', 1, 1).toUShort(&okPort);
             if (!okPort) port = 50051;
             emit seederRequested(host, port, dlg.adminPin(), dlg.isDemoMode());
         }
     });
 
-    auto* scanBtn = new QPushButton(topWrap);
+    auto* scanBtn = new QPushButton(topBar);
     scanBtn->setObjectName(QStringLiteral("IconBtn"));
     scanBtn->setIcon(theme::makeIcon(theme::IconKind::Refresh));
     scanBtn->setIconSize(QSize(16, 16));
-    scanBtn->setToolTip(QStringLiteral("Pindai Server"));
+    scanBtn->setToolTip(QStringLiteral("Pindai Ulang"));
     connect(scanBtn, &QPushButton::clicked, this, &AuthPage::scanRequested);
 
     header->addLayout(brandCol);
     header->addStretch();
+    header->addWidget(addManualBtn);
     header->addWidget(seederBtn);
     header->addWidget(scanBtn);
-    topLay->addLayout(header);
+    cRoot->addWidget(topBar);
 
-    auto* scroll = new QScrollArea(topWrap);
+    // Center Modern List
+    auto* centerWrap = new QWidget(connectStep);
+    auto* centerLay = new QHBoxLayout(centerWrap);
+    centerLay->setContentsMargins(28, 24, 28, 24);
+
+    auto* listContainer = new QWidget(centerWrap);
+    listContainer->setMaximumWidth(640);
+    auto* listLay = new QVBoxLayout(listContainer);
+    listLay->setContentsMargins(0, 0, 0, 0);
+    listLay->setSpacing(12);
+
+    auto* listHead = new QHBoxLayout();
+    auto* listTitle = new QLabel(QStringLiteral("Server Tersedia"), listContainer);
+    listTitle->setObjectName(QStringLiteral("CardTitle"));
+    countPill_ = new QLabel(QStringLiteral("0 Server"), listContainer);
+    countPill_->setObjectName(QStringLiteral("PillMuted"));
+    listHead->addWidget(listTitle);
+    listHead->addStretch();
+    listHead->addWidget(countPill_);
+    listLay->addLayout(listHead);
+
+    auto* scroll = new QScrollArea(listContainer);
     scroll->setWidgetResizable(true);
     auto* scrollContent = new QWidget(scroll);
     scrollContent->setObjectName(QStringLiteral("ScrollContent"));
@@ -84,59 +114,16 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     cardsLayout_->setContentsMargins(0, 0, 0, 0);
     cardsLayout_->setSpacing(10);
     scroll->setWidget(scrollContent);
-    topLay->addWidget(scroll, 1);
+    listLay->addWidget(scroll, 1);
 
-    cRoot->addWidget(topWrap, 1);
-
-    // Edge-to-Edge Bottom Bar (Connect)
-    auto* bottomBar = new QFrame(connectStep);
-    bottomBar->setObjectName(QStringLiteral("BottomBar"));
-    auto* barLay = new QVBoxLayout(bottomBar);
-    barLay->setContentsMargins(36, 14, 36, 14);
-    barLay->setSpacing(6);
-
-    auto* barRow = new QHBoxLayout();
-    barRow->setSpacing(10);
-    manualEdit_ = new QLineEdit(bottomBar);
-    manualEdit_->setPlaceholderText(QStringLiteral("IP:50051"));
-
-    QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
-    const QString saved = settings.value(QStringLiteral("lastTarget")).toString();
-    if (!saved.isEmpty()) {
-        manualEdit_->setText(saved);
-        selectedEndpoint_ = saved;
-    }
-
-    auto* nextBtn = new QPushButton(bottomBar);
-    nextBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
-    nextBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
-    nextBtn->setIconSize(QSize(16, 16));
-    nextBtn->setToolTip(QStringLiteral("Lanjut ke PIN"));
-    connect(nextBtn, &QPushButton::clicked, this, [this]() {
-        const QString target = manualEdit_->text().trimmed();
-        if (target.isEmpty()) {
-            setSeederFeedback(QStringLiteral("Pilih server atau masukkan IP:50051."), true);
-            return;
-        }
-        QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
-        settings.setValue(QStringLiteral("lastTarget"), target);
-
-        const QString host = target.section(':', 0, 0);
-        bool okPort = false;
-        quint16 port = target.section(':', 1, 1).toUShort(&okPort);
-        if (!okPort) port = 50051;
-        goToPinStep(host, port, target);
-    });
-    connect(manualEdit_, &QLineEdit::returnPressed, nextBtn, &QPushButton::click);
-
-    barRow->addWidget(manualEdit_, 1);
-    barRow->addWidget(nextBtn);
-    barLay->addLayout(barRow);
-
-    connectStatus_ = new QLabel(bottomBar);
+    connectStatus_ = new QLabel(listContainer);
     connectStatus_->setVisible(false);
-    barLay->addWidget(connectStatus_);
-    cRoot->addWidget(bottomBar);
+    listLay->addWidget(connectStatus_);
+
+    centerLay->addStretch();
+    centerLay->addWidget(listContainer, 1);
+    centerLay->addStretch();
+    cRoot->addWidget(centerWrap, 1);
 
     stepStack_->addWidget(connectStep);
 
@@ -233,7 +220,36 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     stepStack_->addWidget(pinStep);
 
     root->addWidget(stepStack_);
+
+    QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+    selectedEndpoint_ = settings.value(QStringLiteral("lastTarget")).toString();
     rebuildServerCards();
+}
+
+void AuthPage::openManualAdd() {
+    bool ok = false;
+    const QString fallback = selectedEndpoint_.isEmpty() ? QStringLiteral("127.0.0.1:50051") : selectedEndpoint_;
+    const QString input = QInputDialog::getText(
+        this, QStringLiteral("Tambah Server"), QStringLiteral("Alamat IP:Port"),
+        QLineEdit::Normal, fallback, &ok).trimmed();
+
+    if (!ok || input.isEmpty()) return;
+
+    const QString host = input.section(':', 0, 0);
+    bool okPort = false;
+    quint16 port = input.section(':', 1, 1).toUShort(&okPort);
+    if (!okPort) port = 50051;
+
+    printedge::core::scan::DiscoveredServer manualSrv;
+    manualSrv.name = host;
+    manualSrv.host = host;
+    manualSrv.port = port;
+    manualSrv.printerCount = 0;
+
+    selectedEndpoint_ = QStringLiteral("%1:%2").arg(host).arg(port);
+    QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+    settings.setValue(QStringLiteral("lastTarget"), selectedEndpoint_);
+    upsertServer(manualSrv);
 }
 
 void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) {
@@ -248,12 +264,12 @@ void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) 
     servers_.append(srv);
     if (selectedEndpoint_.isEmpty()) {
         selectedEndpoint_ = endpoint;
-        manualEdit_->setText(endpoint);
     }
     rebuildServerCards();
 }
 
 void AuthPage::rebuildServerCards() {
+    countPill_->setText(QStringLiteral("%1 Server").arg(servers_.size()));
     while (cardsLayout_->count() > 0) {
         QLayoutItem* item = cardsLayout_->takeAt(0);
         if (item->widget()) item->widget()->deleteLater();
@@ -261,26 +277,37 @@ void AuthPage::rebuildServerCards() {
     }
 
     if (servers_.isEmpty()) {
-        auto* empty = new QLabel(QStringLiteral("Memindai..."), this);
+        auto* emptyCard = new QFrame(this);
+        emptyCard->setObjectName(QStringLiteral("Card"));
+        auto* lay = new QHBoxLayout(emptyCard);
+        lay->setContentsMargins(20, 20, 20, 20);
+        auto* empty = new QLabel(QStringLiteral("Memindai jaringan..."), emptyCard);
         empty->setObjectName(QStringLiteral("CardMeta"));
-        cardsLayout_->addWidget(empty);
+        auto* addBtn = new QPushButton(emptyCard);
+        addBtn->setObjectName(QStringLiteral("IconBtn"));
+        addBtn->setIcon(theme::makeIcon(theme::IconKind::Plus));
+        addBtn->setIconSize(QSize(16, 16));
+        addBtn->setToolTip(QStringLiteral("Tambah Manual"));
+        connect(addBtn, &QPushButton::clicked, this, &AuthPage::openManualAdd);
+        lay->addWidget(empty, 1);
+        lay->addWidget(addBtn);
+        cardsLayout_->addWidget(emptyCard);
         cardsLayout_->addStretch();
         return;
     }
 
     for (const auto& srv : servers_) {
         const QString endpoint = QStringLiteral("%1:%2").arg(srv.host).arg(srv.port);
-        const bool isSelected = (endpoint == selectedEndpoint_);
 
         auto* card = new QFrame(this);
         card->setObjectName(QStringLiteral("Card"));
-        if (isSelected) {
-            card->setStyleSheet(QStringLiteral("QFrame#Card { border: 1px solid #2563EB; background-color: #FFFFFF; }"));
-        }
 
         auto* row = new QHBoxLayout(card);
-        row->setContentsMargins(16, 12, 16, 12);
-        row->setSpacing(12);
+        row->setContentsMargins(18, 14, 18, 14);
+        row->setSpacing(14);
+
+        auto* iconLbl = new QLabel(card);
+        iconLbl->setPixmap(theme::makeIcon(theme::IconKind::Scan, QColor(QStringLiteral("#2563EB"))).pixmap(22, 22));
 
         auto* col = new QVBoxLayout();
         col->setSpacing(2);
@@ -294,25 +321,24 @@ void AuthPage::rebuildServerCards() {
         auto* countPill = new QLabel(QStringLiteral("%1 Printer").arg(srv.printerCount), card);
         countPill->setObjectName(srv.printerCount > 0 ? QStringLiteral("PillGreen") : QStringLiteral("PillMuted"));
 
-        auto* pickBtn = new QPushButton(card);
-        pickBtn->setObjectName(isSelected ? QStringLiteral("IconPrimaryBtn") : QStringLiteral("IconBtn"));
-        pickBtn->setIcon(theme::makeIcon(theme::IconKind::Save,
-                                         QColor(isSelected ? QStringLiteral("#FFFFFF") : QStringLiteral("#475569"))));
-        pickBtn->setIconSize(QSize(16, 16));
-        pickBtn->setToolTip(QStringLiteral("Pilih"));
-        connect(pickBtn, &QPushButton::clicked, this, [this, srv, endpoint]() {
+        auto* connectBtn = new QPushButton(card);
+        connectBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
+        connectBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
+        connectBtn->setIconSize(QSize(16, 16));
+        connectBtn->setToolTip(QStringLiteral("Connect"));
+        connect(connectBtn, &QPushButton::clicked, this, [this, srv, endpoint]() {
             selectedEndpoint_ = endpoint;
-            manualEdit_->setText(endpoint);
             connectStatus_->setVisible(false);
             QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
             settings.setValue(QStringLiteral("lastTarget"), endpoint);
             goToPinStep(srv.host, srv.port, endpoint);
         });
 
+        row->addWidget(iconLbl);
         row->addLayout(col);
         row->addStretch();
         row->addWidget(countPill);
-        row->addWidget(pickBtn);
+        row->addWidget(connectBtn);
         cardsLayout_->addWidget(card);
     }
     cardsLayout_->addStretch();

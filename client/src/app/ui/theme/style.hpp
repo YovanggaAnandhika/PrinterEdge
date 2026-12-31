@@ -71,10 +71,28 @@ inline QString appStyleSheet() {
         QFrame#Card:hover {
             border: 1px solid #CBD5E1;
         }
+        QFrame#TopBar {
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #E2E8F0;
+            border-radius: 0px;
+        }
         QFrame#BottomBar {
             background-color: #FFFFFF;
             border-top: 1px solid #E2E8F0;
             border-radius: 0px;
+        }
+        QFrame#SidebarFooter {
+            background-color: #FFFFFF;
+            border-top: 1px solid #E2E8F0;
+            border-radius: 0px;
+        }
+        QLabel#Avatar {
+            background-color: #EFF6FF;
+            color: #1D4ED8;
+            border: 1px solid #BFDBFE;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 700;
         }
         QLabel#CardTitle {
             font-size: 14px;

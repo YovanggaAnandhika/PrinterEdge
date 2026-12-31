@@ -62,8 +62,9 @@ private:
 
     QPushButton* navPrinters_ = nullptr;
     QPushButton* navConfig_ = nullptr;
-    QPushButton* disconnectBtn_ = nullptr;
-    QLabel* connBadge_ = nullptr;
+    QLabel* avatarLabel_ = nullptr;
+    QLabel* userRoleLabel_ = nullptr;
+    QLabel* userHostLabel_ = nullptr;
     QStackedWidget* stack_ = nullptr;
 
     pages::PrintersPage* printersPage_ = nullptr;

@@ -32,17 +32,18 @@ protected:
 
 private:
     void rebuildServerCards();
+    void openManualAdd();
     void goToPinStep(const QString& host, quint16 port, const QString& label);
     void submitPin();
     void clearPinBoxes();
 
     QStackedWidget* stepStack_ = nullptr;
 
-    // Step 0: Halaman Connect
+    // Step 0: Header + Modern Server List
     QVector<printedge::core::scan::DiscoveredServer> servers_;
     QString selectedEndpoint_;
+    QLabel* countPill_ = nullptr;
     QVBoxLayout* cardsLayout_ = nullptr;
-    QLineEdit* manualEdit_ = nullptr;
     QLabel* connectStatus_ = nullptr;
 
     // Step 1: Halaman PIN

@@ -10,18 +10,28 @@ namespace printedge::ui::pages {
 
 PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(28, 24, 28, 24);
-    root->setSpacing(18);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
 
-    auto* title = new QLabel(QStringLiteral("Printer"), this);
+    auto* topBar = new QFrame(this);
+    topBar->setObjectName(QStringLiteral("TopBar"));
+    auto* topLay = new QHBoxLayout(topBar);
+    topLay->setContentsMargins(28, 16, 28, 16);
+    auto* title = new QLabel(QStringLiteral("Printer"), topBar);
     title->setObjectName(QStringLiteral("PageTitle"));
-    subLabel_ = new QLabel(QStringLiteral("Offline"), this);
-    subLabel_->setObjectName(QStringLiteral("PageSub"));
+    subLabel_ = new QLabel(QStringLiteral("Offline"), topBar);
+    subLabel_->setObjectName(QStringLiteral("PillMuted"));
+    topLay->addWidget(title);
+    topLay->addStretch();
+    topLay->addWidget(subLabel_);
+    root->addWidget(topBar);
 
-    root->addWidget(title);
-    root->addWidget(subLabel_);
+    auto* body = new QWidget(this);
+    auto* bodyLay = new QVBoxLayout(body);
+    bodyLay->setContentsMargins(28, 20, 28, 20);
+    bodyLay->setSpacing(12);
 
-    auto* scroll = new QScrollArea(this);
+    auto* scroll = new QScrollArea(body);
     scroll->setWidgetResizable(true);
     auto* scrollContent = new QWidget(scroll);
     scrollContent->setObjectName(QStringLiteral("ScrollContent"));
@@ -30,10 +40,11 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
     cardsLayout_->setSpacing(12);
     scroll->setWidget(scrollContent);
 
-    root->addWidget(scroll, 1);
+    bodyLay->addWidget(scroll, 1);
 
-    feedbackLabel_ = new QLabel(this);
-    root->addWidget(feedbackLabel_);
+    feedbackLabel_ = new QLabel(body);
+    bodyLay->addWidget(feedbackLabel_);
+    root->addWidget(body, 1);
 
     rebuildCards();
 }

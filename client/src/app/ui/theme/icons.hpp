@@ -19,7 +19,9 @@ enum class IconKind {
     TestPrint,
     Save,
     Key,
-    Disconnect
+    Disconnect,
+    Plus,
+    Logout
 };
 
 inline QIcon makeIcon(IconKind kind, const QColor& color = QColor(QStringLiteral("#475569"))) {
@@ -91,6 +93,18 @@ inline QIcon makeIcon(IconKind kind, const QColor& color = QColor(QStringLiteral
         p.drawLine(15, 16, 26, 16);
         p.drawLine(22, 16, 22, 20);
         p.drawLine(25, 16, 25, 20);
+        break;
+    case IconKind::Plus:
+        p.drawLine(16, 8, 16, 24);
+        p.drawLine(8, 16, 24, 16);
+        break;
+    case IconKind::Logout:
+        p.drawLine(14, 7, 8, 7);
+        p.drawLine(8, 7, 8, 25);
+        p.drawLine(8, 25, 14, 25);
+        p.drawLine(14, 16, 25, 16);
+        p.drawLine(20, 11, 25, 16);
+        p.drawLine(20, 21, 25, 16);
         break;
     }
     return QIcon(pm);
