@@ -70,7 +70,9 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     scanBtn->setIconSize(QSize(16, 16));
     scanBtn->setToolTip(QStringLiteral("Pindai Ulang"));
     connect(scanBtn, &QPushButton::clicked, this, [this]() {
-        servers_.clear();
+        for (auto& srv : servers_) {
+            srv.online = false;
+        }
         rebuildServerCards();
         emit scanRequested();
     });
@@ -359,8 +361,9 @@ void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) 
     const QString endpoint = QStringLiteral("%1:%2").arg(srv.host).arg(srv.port);
     for (auto& existing : servers_) {
         if (existing.name == srv.name && existing.port == srv.port) {
-            if (existing.printerCount != srv.printerCount) {
+            if (existing.printerCount != srv.printerCount || !existing.online) {
                 existing.printerCount = srv.printerCount;
+                existing.online = true;
                 rebuildServerCards();
             }
             return;

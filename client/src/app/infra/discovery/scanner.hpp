@@ -12,6 +12,7 @@ struct DiscoveredServer {
     QString host;
     quint16 port = 50051;
     int printerCount = 0;
+    bool online = true;
 };
 
 class Scanner : public QObject {
