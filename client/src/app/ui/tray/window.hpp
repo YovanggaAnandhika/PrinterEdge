@@ -53,6 +53,7 @@ private slots:
 
 private:
     void switchPage(int index);
+    void showBanner(const QString& message, bool isError = false);
     void openPrinterDetail(const printedge::services::printer::PrinterItem& item);
     void enterShell(const QString& serverName, const QString& username);
     void tryRestoreSession();
@@ -79,6 +80,7 @@ private:
     QLabel* headerUserLabel_ = nullptr;
     QLabel* headerRoleLabel_ = nullptr;
     QPushButton* avatarBtn_ = nullptr;
+    QLabel* feedbackBanner_ = nullptr;
     QStackedWidget* stack_ = nullptr;
 
     pages::PrintersPage* printersPage_ = nullptr;

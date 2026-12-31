@@ -182,6 +182,11 @@ TrayWindow::TrayWindow(QWidget* parent)
     ghLay->addWidget(avatarBtn_);
     rightLay->addWidget(globalHeader);
 
+    feedbackBanner_ = new QLabel(rightPane);
+    feedbackBanner_->setContentsMargins(28, 10, 28, 10);
+    feedbackBanner_->setVisible(false);
+    rightLay->addWidget(feedbackBanner_);
+
     stack_ = new QStackedWidget(rightPane);
     printersPage_ = new pages::PrintersPage(stack_);
     configPage_ = new pages::ConfigPage(authService_, logService_, adminService_, stack_);
@@ -335,13 +340,27 @@ void TrayWindow::shutdown() {
     }
 }
 
+void TrayWindow::showBanner(const QString& message, bool isError) {
+    if (message.isEmpty()) {
+        feedbackBanner_->setVisible(false);
+        return;
+    }
+    feedbackBanner_->setStyleSheet(isError
+        ? QStringLiteral("background-color: #FEF2F2; color: #DC2626; font-size: 12px; font-weight: 500; border-bottom: 1px solid #FECACA;")
+        : QStringLiteral("background-color: #ECFDF5; color: #047857; font-size: 12px; font-weight: 500; border-bottom: 1px solid #A7F3D0;"));
+    feedbackBanner_->setText(message);
+    feedbackBanner_->setVisible(true);
+}
+
 void TrayWindow::openPrinterDetail(const printedge::services::printer::PrinterItem& item) {
+    feedbackBanner_->setVisible(false);
     printerDetailPage_->setPrinter(item);
     printerDetailPage_->setInstalled(installedPrinters_.contains(item.id));
     stack_->setCurrentIndex(4);
 }
 
 void TrayWindow::switchPage(int index) {
+    feedbackBanner_->setVisible(false);
     stack_->setCurrentIndex(index);
     if (index == 1) {
         configPage_->backToTabs();
@@ -510,25 +529,19 @@ void TrayWindow::onAttachUsb(const printedge::services::printer::PrinterItem& it
     QString busId;
     QString err;
     if (!usbService_->attachVirtualUsb(item.id, QHostInfo::localHostName(), busId, err)) {
-        printersPage_->setFeedback(err, true);
-        printerDetailPage_->setFeedback(err, true);
+        showBanner(err, true);
         return;
     }
-    const QString msg = QStringLiteral("Virtual USB terpasang: %1").arg(busId);
-    printersPage_->setFeedback(msg);
-    printerDetailPage_->setFeedback(msg);
+    showBanner(QStringLiteral("Virtual USB terpasang: %1").arg(busId));
 }
 
 void TrayWindow::onDetachUsb(const printedge::services::printer::PrinterItem& item) {
     QString err;
     if (!usbService_->detachVirtualUsb(item.id, err)) {
-        printersPage_->setFeedback(err, true);
-        printerDetailPage_->setFeedback(err, true);
+        showBanner(err, true);
         return;
     }
-    const QString msg = QStringLiteral("Virtual USB dilepas: %1").arg(item.product);
-    printersPage_->setFeedback(msg);
-    printerDetailPage_->setFeedback(msg);
+    showBanner(QStringLiteral("Virtual USB dilepas: %1").arg(item.product));
 }
 
 void TrayWindow::onAddNetworkPrinter(const printedge::services::printer::PrinterItem& item) {
@@ -536,42 +549,33 @@ void TrayWindow::onAddNetworkPrinter(const printedge::services::printer::Printer
     const QString name = item.alias.isEmpty() ? item.product : item.alias;
     if (installedPrinters_.contains(item.id)) {
         if (!printerService_->unregisterNetworkPrinter(item, err)) {
-            printersPage_->setFeedback(err, true);
-            printerDetailPage_->setFeedback(err, true);
+            showBanner(err, true);
             return;
         }
         installedPrinters_.remove(item.id);
         printersPage_->setInstalledPrinters(installedPrinters_);
         printerDetailPage_->setInstalled(false);
-        const QString msg = QStringLiteral("Printer jaringan dilepas dari OS: %1").arg(name);
-        printersPage_->setFeedback(msg);
-        printerDetailPage_->setFeedback(msg);
+        showBanner(QStringLiteral("Printer jaringan dilepas dari OS: %1").arg(name));
         return;
     }
 
     if (!printerService_->registerNetworkPrinter(item, err)) {
-        printersPage_->setFeedback(err, true);
-        printerDetailPage_->setFeedback(err, true);
+        showBanner(err, true);
         return;
     }
     installedPrinters_.insert(item.id);
     printersPage_->setInstalledPrinters(installedPrinters_);
     printerDetailPage_->setInstalled(true);
-    const QString msg = QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name);
-    printersPage_->setFeedback(msg);
-    printerDetailPage_->setFeedback(msg);
+    showBanner(QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name));
 }
 
 void TrayWindow::onTestPrint(const printedge::services::printer::PrinterItem& item) {
     QString err;
     if (!printerService_->sendTestPrint(item.id, err)) {
-        printersPage_->setFeedback(err, true);
-        printerDetailPage_->setFeedback(err, true);
+        showBanner(err, true);
         return;
     }
-    const QString msg = QStringLiteral("Test print terkirim ke %1").arg(item.product);
-    printersPage_->setFeedback(msg);
-    printerDetailPage_->setFeedback(msg);
+    showBanner(QStringLiteral("Test print terkirim ke %1").arg(item.product));
 }
 
 } // namespace printedge::ui
