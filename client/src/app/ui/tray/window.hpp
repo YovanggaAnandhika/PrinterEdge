@@ -15,9 +15,11 @@
 #include "app/services/logs/services.hpp"
 #include "app/services/printer/services.hpp"
 #include "app/services/usb/services.hpp"
+#include "app/ui/pages/accounts/page.hpp"
 #include "app/ui/pages/auth/page.hpp"
 #include "app/ui/pages/config/page.hpp"
 #include "app/ui/pages/printers/page.hpp"
+#include "app/ui/pages/profile/page.hpp"
 
 namespace printedge::ui {
 
@@ -38,6 +40,7 @@ private slots:
     void onLoginRequested(const QString& host, quint16 port, const QString& username, const QString& pin);
     void onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
     void onDisconnectClicked();
+    void onProfileAnchorClicked();
     void onPrinterConnected(const printedge::services::printer::PrinterItem& item);
     void onPrinterDisconnected(const QString& printerId);
     void onPrinterUpdated(const printedge::services::printer::PrinterItem& item);
@@ -61,15 +64,18 @@ private:
     QStackedWidget* rootStack_ = nullptr;
     pages::AuthPage* authPage_ = nullptr;
 
+    QButtonGroup* navGroup_ = nullptr;
     QPushButton* navPrinters_ = nullptr;
     QPushButton* navConfig_ = nullptr;
-    QLabel* avatarLabel_ = nullptr;
+    QPushButton* avatarBtn_ = nullptr;
     QLabel* userRoleLabel_ = nullptr;
     QLabel* userHostLabel_ = nullptr;
     QStackedWidget* stack_ = nullptr;
 
     pages::PrintersPage* printersPage_ = nullptr;
     pages::ConfigPage* configPage_ = nullptr;
+    pages::ProfilePage* profilePage_ = nullptr;
+    pages::AccountsPage* accountsPage_ = nullptr;
 
     QVector<printedge::services::printer::PrinterItem> printers_;
 };

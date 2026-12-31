@@ -31,11 +31,9 @@ TrayWindow::TrayWindow(QWidget* parent)
     rootStack_ = new QStackedWidget(this);
     rootStack_->setObjectName(QStringLiteral("RootShell"));
 
-    // Root Index 0: Halaman Connect + Halaman PIN + Seeder
     authPage_ = new pages::AuthPage(rootStack_);
     rootStack_->addWidget(authPage_);
 
-    // Root Index 1: Main Shell (Sidebar + Printer / Konfigurasi)
     auto* shell = new QWidget(rootStack_);
     shell->setObjectName(QStringLiteral("RootShell"));
     auto* root = new QHBoxLayout(shell);
@@ -62,8 +60,8 @@ TrayWindow::TrayWindow(QWidget* parent)
     bodyLay->addWidget(brandSub);
     bodyLay->addSpacing(14);
 
-    auto* navGroup = new QButtonGroup(this);
-    navGroup->setExclusive(true);
+    navGroup_ = new QButtonGroup(this);
+    navGroup_->setExclusive(true);
 
     auto makeNav = [&](const QString& text, theme::IconKind kind, int idx) {
         auto* btn = new QPushButton(text, sideBody);
@@ -71,7 +69,7 @@ TrayWindow::TrayWindow(QWidget* parent)
         btn->setCheckable(true);
         btn->setIcon(theme::makeIcon(kind, QColor(QStringLiteral("#475569"))));
         btn->setIconSize(QSize(16, 16));
-        navGroup->addButton(btn, idx);
+        navGroup_->addButton(btn, idx);
         bodyLay->addWidget(btn);
         return btn;
     };
@@ -82,15 +80,20 @@ TrayWindow::TrayWindow(QWidget* parent)
     bodyLay->addStretch();
     sideLay->addWidget(sideBody, 1);
 
-    // Clean flat footer (no card/border)
+    // Flat footer: Avatar (anchor dialog) + Role/IP + Logout
     auto* footLay = new QHBoxLayout();
     footLay->setContentsMargins(16, 8, 16, 16);
     footLay->setSpacing(10);
 
-    avatarLabel_ = new QLabel(QStringLiteral("U"), sidebar);
-    avatarLabel_->setObjectName(QStringLiteral("Avatar"));
-    avatarLabel_->setFixedSize(30, 30);
-    avatarLabel_->setAlignment(Qt::AlignCenter);
+    avatarBtn_ = new QPushButton(QStringLiteral("U"), sidebar);
+    avatarBtn_->setFixedSize(32, 32);
+    avatarBtn_->setCursor(Qt::PointingHandCursor);
+    avatarBtn_->setToolTip(QStringLiteral("Profil & Akun"));
+    avatarBtn_->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; "
+        "border-radius: 16px; font-size: 13px; font-weight: 700; }"
+        "QPushButton:hover { background-color: #DBEAFE; }"));
+    connect(avatarBtn_, &QPushButton::clicked, this, &TrayWindow::onProfileAnchorClicked);
 
     auto* userCol = new QVBoxLayout();
     userCol->setSpacing(0);
@@ -109,7 +112,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     logoutBtn->setToolTip(QStringLiteral("Logout"));
     connect(logoutBtn, &QPushButton::clicked, this, &TrayWindow::onDisconnectClicked);
 
-    footLay->addWidget(avatarLabel_);
+    footLay->addWidget(avatarBtn_);
     footLay->addLayout(userCol, 1);
     footLay->addWidget(logoutBtn);
     sideLay->addLayout(footLay);
@@ -117,9 +120,13 @@ TrayWindow::TrayWindow(QWidget* parent)
     stack_ = new QStackedWidget(shell);
     printersPage_ = new pages::PrintersPage(stack_);
     configPage_ = new pages::ConfigPage(authService_, logService_, adminService_, stack_);
+    profilePage_ = new pages::ProfilePage(authService_, stack_);
+    accountsPage_ = new pages::AccountsPage(authService_, stack_);
 
-    stack_->addWidget(printersPage_);
-    stack_->addWidget(configPage_);
+    stack_->addWidget(printersPage_);  // 0
+    stack_->addWidget(configPage_);    // 1
+    stack_->addWidget(profilePage_);   // 2
+    stack_->addWidget(accountsPage_);  // 3
 
     root->addWidget(sidebar);
     root->addWidget(stack_, 1);
@@ -134,7 +141,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     trayIcon_->setContextMenu(trayMenu);
     trayIcon_->show();
 
-    connect(navGroup, &QButtonGroup::idClicked, this, &TrayWindow::switchPage);
+    connect(navGroup_, &QButtonGroup::idClicked, this, &TrayWindow::switchPage);
     connect(scanner_, &printedge::core::scan::Scanner::serverDiscovered,
             authPage_, &pages::AuthPage::upsertServer);
     connect(authPage_, &pages::AuthPage::scanRequested,
@@ -164,7 +171,7 @@ TrayWindow::TrayWindow(QWidget* parent)
     escShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escShortcut, &QShortcut::activated, this, [this]() {
         if (rootStack_->currentIndex() != 1) return;
-        if (stack_->currentIndex() == 1) {
+        if (stack_->currentIndex() != 0) {
             navPrinters_->setChecked(true);
             switchPage(0);
         } else {
@@ -190,7 +197,43 @@ void TrayWindow::switchPage(int index) {
     stack_->setCurrentIndex(index);
     if (index == 1) {
         configPage_->refresh(printers_);
+    } else if (index == 2) {
+        profilePage_->refresh();
+    } else if (index == 3) {
+        accountsPage_->refresh();
     }
+}
+
+void TrayWindow::onProfileAnchorClicked() {
+    QMenu menu(this);
+    menu.setStyleSheet(QStringLiteral(
+        "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 6px; }"
+        "QMenu::item { padding: 8px 16px; border-radius: 6px; color: #0F172A; }"
+        "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+
+    menu.addAction(QStringLiteral("Profil & Ganti PIN"), this, [this]() {
+        navGroup_->setExclusive(false);
+        navPrinters_->setChecked(false);
+        navConfig_->setChecked(false);
+        navGroup_->setExclusive(true);
+        switchPage(2);
+    });
+
+    if (authService_->isAdmin()) {
+        menu.addAction(QStringLiteral("Manajemen Akun"), this, [this]() {
+            navGroup_->setExclusive(false);
+            navPrinters_->setChecked(false);
+            navConfig_->setChecked(false);
+            navGroup_->setExclusive(true);
+            switchPage(3);
+        });
+    }
+
+    menu.addSeparator();
+    menu.addAction(QStringLiteral("Logout"), this, &TrayWindow::onDisconnectClicked);
+
+    const QPoint pos = avatarBtn_->mapToGlobal(QPoint(0, -menu.sizeHint().height() - 6));
+    menu.exec(pos);
 }
 
 void TrayWindow::onCheckUsernameRequested(const QString& host, quint16 port, const QString& username) {
@@ -221,7 +264,7 @@ void TrayWindow::onLoginRequested(const QString& host, quint16 port, const QStri
     }
 
     const QString roleStr = authService_->isAdmin() ? QStringLiteral("Admin") : QStringLiteral("User");
-    avatarLabel_->setText(username.left(1).toUpper());
+    avatarBtn_->setText(username.left(1).toUpper());
     userRoleLabel_->setText(roleStr);
     userHostLabel_->setText(host);
     printersPage_->setServerContext(QStringLiteral("%1:%2 · %3").arg(host).arg(port).arg(roleStr));

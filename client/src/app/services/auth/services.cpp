@@ -32,8 +32,6 @@ bool AuthService::listAccounts(QVector<AccountItem>& out, QString& errorOut) {
     return repo_.listAccounts(out, errorOut);
 }
 
-bool AuthRepository::createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut);
-
 bool AuthService::createAccount(const QString& username, bool isAdmin, const QString& password, QString& errorOut) {
     return repo_.createAccount(username, isAdmin, password, errorOut);
 }
