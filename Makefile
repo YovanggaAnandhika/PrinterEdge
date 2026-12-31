@@ -29,7 +29,7 @@ build:
 run: build
 	@bash -c ' \
 	  PID=""; \
-	  cleanup() { [ -n "$$PID" ] && kill "$$PID" 2>/dev/null || true; }; \
+	  cleanup() { trap - EXIT INT TERM; [ -n "$$PID" ] && kill -TERM "$$PID" 2>/dev/null || true; exit 0; }; \
 	  trap cleanup EXIT INT TERM; \
 	  hash_src() { find client/src server/proto -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.proto" \) -exec stat -f "%m %N" {} + 2>/dev/null | sort | cksum; }; \
 	  LAST=$$(hash_src); \
