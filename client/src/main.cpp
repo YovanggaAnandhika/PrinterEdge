@@ -29,8 +29,8 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
 
     QPalette tipPal = QToolTip::palette();
-    tipPal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#0F172A")));
-    tipPal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#FFFFFF")));
+    tipPal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#FFFFFF")));
+    tipPal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#0F172A")));
     QToolTip::setPalette(tipPal);
 
 #ifndef Q_OS_WIN

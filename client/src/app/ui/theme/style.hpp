@@ -14,9 +14,9 @@ inline QString appStyleSheet() {
         }
 
         QToolTip {
-            background-color: #0F172A;
-            color: #FFFFFF;
-            border: 1px solid #1E293B;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            border: 1px solid #CBD5E1;
             padding: 6px 10px;
             font-size: 12px;
         }
