@@ -108,7 +108,9 @@ void PrintersPage::rebuildCards() {
                 "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
             menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit printerSelected(p); });
             menu.addSeparator();
-            menu.addAction(isInstalled ? QStringLiteral("Lepas Printer Jaringan") : QStringLiteral("Pasang Printer Jaringan"),
+            menu.addAction(installedPrinters_.contains(p.id)
+                               ? QStringLiteral("Lepas Printer Jaringan")
+                               : QStringLiteral("Pasang Printer Jaringan"),
                            this, [this, p]() { emit addNetworkRequested(p); });
             menu.addAction(QStringLiteral("Uji Cetak (Test Print)"), this, [this, p]() { emit testPrintRequested(p); });
             if (p.isVirtualUsb) {

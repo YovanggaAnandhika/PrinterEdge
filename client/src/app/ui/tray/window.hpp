@@ -4,6 +4,7 @@
 #include <QLabel>
 #include <QMainWindow>
 #include <QPushButton>
+#include <QSet>
 #include <QStackedWidget>
 #include <QSystemTrayIcon>
 #include <QVector>
@@ -87,6 +88,7 @@ private:
     pages::AccountsPage* accountsPage_ = nullptr;
 
     QVector<printedge::services::printer::PrinterItem> printers_;
+    QSet<QString> installedPrinters_;
 };
 
 } // namespace printedge::ui

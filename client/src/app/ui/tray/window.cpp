@@ -10,6 +10,7 @@
 #include <QHostInfo>
 #include <QMenu>
 #include <QShortcut>
+#include <QSplitter>
 #include <QStyle>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -41,10 +42,18 @@ TrayWindow::TrayWindow(QWidget* parent)
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    // Sidebar
-    auto* sidebar = new QFrame(shell);
+    auto* splitter = new QSplitter(Qt::Horizontal, shell);
+    splitter->setHandleWidth(3);
+    splitter->setChildrenCollapsible(false);
+    splitter->setStyleSheet(QStringLiteral(
+        "QSplitter::handle { background-color: #E2E8F0; }"
+        "QSplitter::handle:hover { background-color: #94A3B8; }"));
+
+    // Sidebar (draggable, proportional, collapses to icon-only)
+    auto* sidebar = new QFrame(splitter);
     sidebar->setObjectName(QStringLiteral("Sidebar"));
-    sidebar->setFixedWidth(220);
+    sidebar->setMinimumWidth(64);
+    sidebar->setMaximumWidth(260);
     auto* sideLay = new QVBoxLayout(sidebar);
     sideLay->setContentsMargins(0, 0, 0, 0);
     sideLay->setSpacing(0);
@@ -53,9 +62,9 @@ TrayWindow::TrayWindow(QWidget* parent)
     brandBox->setObjectName(QStringLiteral("BrandBox"));
     brandBox->setStyleSheet(QStringLiteral("QFrame#BrandBox { border: none; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }"));
     auto* brandLay = new QVBoxLayout(brandBox);
-    brandLay->setContentsMargins(18, 16, 18, 14);
+    brandLay->setContentsMargins(16, 16, 16, 14);
     brandLay->setSpacing(2);
-    brandTitle_ = new QLabel(QStringLiteral("PrintEdge"), brandBox);
+    brandTitle_ = new QLabel(QStringLiteral("Printer Edge"), brandBox);
     brandTitle_->setObjectName(QStringLiteral("BrandTitle"));
     brandSub_ = new QLabel(QStringLiteral("Print Server"), brandBox);
     brandSub_->setObjectName(QStringLiteral("BrandSub"));
@@ -66,12 +75,16 @@ TrayWindow::TrayWindow(QWidget* parent)
     navGroup_ = new QButtonGroup(this);
     navGroup_->setExclusive(true);
 
+    auto* sidebarTextWidgets = new QVector<QWidget*>();
+    auto* navRows = new QVector<QHBoxLayout*>();
+
     auto makeGroupTitle = [&](const QString& text) {
         auto* lbl = new QLabel(text.toUpper(), sidebar);
         lbl->setStyleSheet(QStringLiteral(
             "font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 0.8px; "
             "padding: 14px 18px 6px 18px; border-bottom: 1px solid #F1F5F9;"));
         sideLay->addWidget(lbl);
+        sidebarTextWidgets->append(lbl);
     };
 
     auto makeNav = [&](const QString& title, const QString& subtitle, theme::IconKind kind, int idx) {
@@ -79,7 +92,8 @@ TrayWindow::TrayWindow(QWidget* parent)
         btn->setObjectName(QStringLiteral("NavBtn"));
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setFixedHeight(56);
+        btn->setFixedHeight(54);
+        btn->setToolTip(title);
 
         auto* row = new QHBoxLayout(btn);
         row->setContentsMargins(16, 10, 14, 10);
@@ -87,6 +101,7 @@ TrayWindow::TrayWindow(QWidget* parent)
 
         auto* ico = new QLabel(btn);
         ico->setAttribute(Qt::WA_TransparentForMouseEvents);
+        ico->setAlignment(Qt::AlignCenter);
         ico->setPixmap(theme::makeIcon(kind, QColor(QStringLiteral("#475569"))).pixmap(18, 18));
 
         auto* textCol = new QVBoxLayout();
@@ -103,6 +118,10 @@ TrayWindow::TrayWindow(QWidget* parent)
 
         row->addWidget(ico);
         row->addLayout(textCol, 1);
+
+        sidebarTextWidgets->append(titleLbl);
+        sidebarTextWidgets->append(subLbl);
+        navRows->append(row);
 
         navGroup_->addButton(btn, idx);
         sideLay->addWidget(btn);
@@ -176,8 +195,27 @@ TrayWindow::TrayWindow(QWidget* parent)
 
     rightLay->addWidget(stack_, 1);
 
-    root->addWidget(sidebar);
-    root->addWidget(rightPane, 1);
+    splitter->addWidget(sidebar);
+    splitter->addWidget(rightPane);
+    splitter->setStretchFactor(0, 0);
+    splitter->setStretchFactor(1, 1);
+    splitter->setSizes({196, 704});
+
+    connect(splitter, &QSplitter::splitterMoved, this, [this, sidebar, sidebarTextWidgets, navRows](int, int) {
+        const bool compact = sidebar->width() < 130;
+        brandTitle_->setText(compact ? QStringLiteral("PE") : QStringLiteral("Printer Edge"));
+        brandTitle_->setAlignment(compact ? Qt::AlignCenter : Qt::AlignLeft);
+        brandSub_->setVisible(!compact);
+        for (QWidget* w : *sidebarTextWidgets) {
+            w->setVisible(!compact);
+        }
+        for (QHBoxLayout* r : *navRows) {
+            r->setContentsMargins(compact ? 0 : 16, 10, compact ? 0 : 14, 10);
+            r->setSpacing(compact ? 0 : 12);
+        }
+    });
+
+    root->addWidget(splitter, 1);
     rootStack_->addWidget(shell);
 
     setCentralWidget(rootStack_);
@@ -264,6 +302,7 @@ void TrayWindow::shutdown() {
 
 void TrayWindow::openPrinterDetail(const printedge::services::printer::PrinterItem& item) {
     printerDetailPage_->setPrinter(item);
+    printerDetailPage_->setInstalled(installedPrinters_.contains(item.id));
     stack_->setCurrentIndex(4);
 }
 
@@ -459,12 +498,30 @@ void TrayWindow::onDetachUsb(const printedge::services::printer::PrinterItem& it
 
 void TrayWindow::onAddNetworkPrinter(const printedge::services::printer::PrinterItem& item) {
     QString err;
+    const QString name = item.alias.isEmpty() ? item.product : item.alias;
+    if (installedPrinters_.contains(item.id)) {
+        if (!printerService_->unregisterNetworkPrinter(item, err)) {
+            printersPage_->setFeedback(err, true);
+            printerDetailPage_->setFeedback(err, true);
+            return;
+        }
+        installedPrinters_.remove(item.id);
+        printersPage_->setInstalledPrinters(installedPrinters_);
+        printerDetailPage_->setInstalled(false);
+        const QString msg = QStringLiteral("Printer jaringan dilepas dari OS: %1").arg(name);
+        printersPage_->setFeedback(msg);
+        printerDetailPage_->setFeedback(msg);
+        return;
+    }
+
     if (!printerService_->registerNetworkPrinter(item, err)) {
         printersPage_->setFeedback(err, true);
         printerDetailPage_->setFeedback(err, true);
         return;
     }
-    const QString name = item.alias.isEmpty() ? item.product : item.alias;
+    installedPrinters_.insert(item.id);
+    printersPage_->setInstalledPrinters(installedPrinters_);
+    printerDetailPage_->setInstalled(true);
     const QString msg = QStringLiteral("Printer jaringan terdaftar di OS: %1").arg(name);
     printersPage_->setFeedback(msg);
     printerDetailPage_->setFeedback(msg);
