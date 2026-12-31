@@ -103,8 +103,21 @@ TrayWindow::TrayWindow(QWidget* parent)
         return btn;
     };
 
+    auto makeGroupTitle = [&](const QString& text) {
+        auto* lbl = new QLabel(text.toUpper(), sideBody);
+        lbl->setStyleSheet(QStringLiteral(
+            "font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 0.8px; "
+            "padding: 14px 18px 6px 18px; border-bottom: 1px solid #F1F5F9;"));
+        bodyLay->addWidget(lbl);
+    };
+
+    makeGroupTitle(QStringLiteral("UTAMA"));
     navPrinters_ = makeNav(QStringLiteral("PRINTER"), QStringLiteral("Perangkat & Antrian"), theme::IconKind::Printer, 0);
+
+    makeGroupTitle(QStringLiteral("PENGATURAN"));
     navConfig_ = makeNav(QStringLiteral("KONFIGURASI"), QStringLiteral("Server & Database"), theme::IconKind::Config, 1);
+    navAccounts_ = makeNav(QStringLiteral("AKUN"), QStringLiteral("Manajemen Pengguna"), theme::IconKind::Key, 2);
+
     navPrinters_->setChecked(true);
     bodyLay->addStretch();
     sideLay->addWidget(sideBody, 1);
@@ -154,8 +167,8 @@ TrayWindow::TrayWindow(QWidget* parent)
 
     stack_->addWidget(printersPage_);  // 0
     stack_->addWidget(configPage_);    // 1
-    stack_->addWidget(profilePage_);   // 2
-    stack_->addWidget(accountsPage_);  // 3
+    stack_->addWidget(accountsPage_);  // 2
+    stack_->addWidget(profilePage_);   // 3
 
     root->addWidget(sidebar);
     root->addWidget(stack_, 1);
@@ -227,9 +240,9 @@ void TrayWindow::switchPage(int index) {
     if (index == 1) {
         configPage_->refresh(printers_);
     } else if (index == 2) {
-        profilePage_->refresh();
-    } else if (index == 3) {
         accountsPage_->refresh();
+    } else if (index == 3) {
+        profilePage_->refresh();
     }
 }
 
@@ -244,19 +257,10 @@ void TrayWindow::onProfileAnchorClicked() {
         navGroup_->setExclusive(false);
         navPrinters_->setChecked(false);
         navConfig_->setChecked(false);
+        navAccounts_->setChecked(false);
         navGroup_->setExclusive(true);
-        switchPage(2);
+        switchPage(3);
     });
-
-    if (authService_->isAdmin()) {
-        menu.addAction(QStringLiteral("Manajemen Akun"), this, [this]() {
-            navGroup_->setExclusive(false);
-            navPrinters_->setChecked(false);
-            navConfig_->setChecked(false);
-            navGroup_->setExclusive(true);
-            switchPage(3);
-        });
-    }
 
     menu.addSeparator();
     menu.addAction(QStringLiteral("Logout"), this, &TrayWindow::onDisconnectClicked);
