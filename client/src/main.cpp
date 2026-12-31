@@ -1,5 +1,7 @@
 #include <QApplication>
+#include <QPalette>
 #include <QSocketNotifier>
+#include <QToolTip>
 #include <csignal>
 
 #ifndef Q_OS_WIN
@@ -25,6 +27,11 @@ void handleSignal(int) {
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
+
+    QPalette tipPal = QToolTip::palette();
+    tipPal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#0F172A")));
+    tipPal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#FFFFFF")));
+    QToolTip::setPalette(tipPal);
 
 #ifndef Q_OS_WIN
     if (::socketpair(AF_UNIX, SOCK_STREAM, 0, gSigFd) == 0) {
