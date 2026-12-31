@@ -111,6 +111,11 @@ void PrinterDetailPage::setPrinter(const printedge::services::printer::PrinterIt
     rebuildContent();
 }
 
+void PrinterDetailPage::setInstalled(bool installed) {
+    installed_ = installed;
+    rebuildContent();
+}
+
 void PrinterDetailPage::setFeedback(const QString& message, bool isError) {
     feedbackLabel_->setStyleSheet(isError
         ? QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;")
@@ -180,16 +185,22 @@ void PrinterDetailPage::rebuildContent() {
     }
 
     auto makeTile = [&](const QString& title, const QString& desc, theme::IconKind iconKind,
-                        const QColor& iconColor, auto onClick) -> QPushButton* {
+                        const QColor& iconColor, bool active, auto onClick) -> QPushButton* {
         auto* tile = new QPushButton(this);
         tile->setMinimumHeight(156);
         tile->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
         tile->setCursor(Qt::PointingHandCursor);
-        tile->setStyleSheet(QStringLiteral(
-            "QPushButton { background-color: #FFFFFF; border: none; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
-            "QPushButton:hover { background-color: #F8FAFC; }"
-            "QPushButton:pressed { background-color: #EFF6FF; }"
-            "QPushButton QLabel { background: transparent; border: none; }"));
+        tile->setStyleSheet(active
+            ? QStringLiteral(
+                "QPushButton { background-color: #ECFDF5; border: none; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
+                "QPushButton:hover { background-color: #D1FAE5; }"
+                "QPushButton:pressed { background-color: #A7F3D0; }"
+                "QPushButton QLabel { background: transparent; border: none; }")
+            : QStringLiteral(
+                "QPushButton { background-color: #FFFFFF; border: none; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
+                "QPushButton:hover { background-color: #F8FAFC; }"
+                "QPushButton:pressed { background-color: #EFF6FF; }"
+                "QPushButton QLabel { background: transparent; border: none; }"));
 
         auto* lay = new QVBoxLayout(tile);
         lay->setContentsMargins(28, 22, 24, 24);
@@ -200,10 +211,14 @@ void PrinterDetailPage::rebuildContent() {
         iconLbl->setPixmap(theme::makeIcon(iconKind, iconColor).pixmap(22, 22));
 
         auto* tLbl = new QLabel(title, tile);
-        tLbl->setStyleSheet(QStringLiteral("font-size: 14px; font-weight: 600; color: #0F172A;"));
+        tLbl->setStyleSheet(active
+            ? QStringLiteral("font-size: 14px; font-weight: 600; color: #065F46;")
+            : QStringLiteral("font-size: 14px; font-weight: 600; color: #0F172A;"));
 
         auto* dLbl = new QLabel(desc, tile);
-        dLbl->setStyleSheet(QStringLiteral("font-size: 12px; color: #64748B;"));
+        dLbl->setStyleSheet(active
+            ? QStringLiteral("font-size: 12px; color: #047857;")
+            : QStringLiteral("font-size: 12px; color: #64748B;"));
         dLbl->setWordWrap(true);
         dLbl->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
 
@@ -218,10 +233,12 @@ void PrinterDetailPage::rebuildContent() {
 
     QVector<QPushButton*> tiles;
     tiles.append(makeTile(
-        QStringLiteral("Pasang Printer Jaringan"),
-        QStringLiteral("Daftarkan printer ini ke sistem operasi laptop melalui jaringan."),
+        installed_ ? QStringLiteral("Printer Jaringan Terpasang") : QStringLiteral("Pasang Printer Jaringan"),
+        installed_ ? QStringLiteral("Printer aktif di OS. Klik untuk melepas dari jaringan.")
+                   : QStringLiteral("Daftarkan printer ini ke sistem operasi laptop melalui jaringan."),
         theme::IconKind::Network,
-        QColor(QStringLiteral("#2563EB")),
+        QColor(installed_ ? QStringLiteral("#059669") : QStringLiteral("#2563EB")),
+        installed_,
         [this]() { emit addNetworkRequested(printer_); }));
 
     tiles.append(makeTile(
@@ -229,6 +246,7 @@ void PrinterDetailPage::rebuildContent() {
         QStringLiteral("Kirim halaman uji cetak untuk memastikan printer merespons."),
         theme::IconKind::TestPrint,
         QColor(QStringLiteral("#0F172A")),
+        false,
         [this]() { emit testPrintRequested(printer_); }));
 
     if (printer_.isVirtualUsb) {
@@ -237,6 +255,7 @@ void PrinterDetailPage::rebuildContent() {
             QStringLiteral("Pasang perangkat USB virtual secara langsung ke laptop ini."),
             theme::IconKind::Usb,
             QColor(QStringLiteral("#2563EB")),
+            false,
             [this]() { emit attachUsbRequested(printer_); }));
 
         tiles.append(makeTile(
@@ -244,6 +263,7 @@ void PrinterDetailPage::rebuildContent() {
             QStringLiteral("Lepaskan lock perangkat USB virtual agar bisa dipakai klien lain."),
             theme::IconKind::Detach,
             QColor(QStringLiteral("#475569")),
+            false,
             [this]() { emit detachUsbRequested(printer_); }));
     }
 
@@ -252,11 +272,18 @@ void PrinterDetailPage::rebuildContent() {
         const int r = i / actionCols;
         const int c = i % actionCols;
         if (c == actionCols - 1) {
-            tiles[i]->setStyleSheet(QStringLiteral(
-                "QPushButton { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
-                "QPushButton:hover { background-color: #F8FAFC; }"
-                "QPushButton:pressed { background-color: #EFF6FF; }"
-                "QPushButton QLabel { background: transparent; border: none; }"));
+            const bool isActiveTile = (i == 0 && installed_);
+            tiles[i]->setStyleSheet(isActiveTile
+                ? QStringLiteral(
+                    "QPushButton { background-color: #ECFDF5; border: none; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
+                    "QPushButton:hover { background-color: #D1FAE5; }"
+                    "QPushButton:pressed { background-color: #A7F3D0; }"
+                    "QPushButton QLabel { background: transparent; border: none; }")
+                : QStringLiteral(
+                    "QPushButton { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
+                    "QPushButton:hover { background-color: #F8FAFC; }"
+                    "QPushButton:pressed { background-color: #EFF6FF; }"
+                    "QPushButton QLabel { background: transparent; border: none; }"));
         }
         actionsGrid_->addWidget(tiles[i], r, c);
         actionsGrid_->setColumnStretch(c, 1);

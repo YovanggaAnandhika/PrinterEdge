@@ -29,6 +29,11 @@ bool PrinterService::registerNetworkPrinter(const PrinterItem& item, QString& er
     return core::link::OsPrinter::registerNetworkPrinter(name, QStringLiteral("127.0.0.1"), port, errorOut);
 }
 
+bool PrinterService::unregisterNetworkPrinter(const PrinterItem& item, QString& errorOut) {
+    const QString name = item.alias.isEmpty() ? item.product : item.alias;
+    return core::link::OsPrinter::unregisterNetworkPrinter(name, errorOut);
+}
+
 bool PrinterService::sendTestPrint(const QString& printerId, QString& errorOut) const {
     return core::link::SpoolBridge::sendTestPrint(channel_, printerId, errorOut);
 }

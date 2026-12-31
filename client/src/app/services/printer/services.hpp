@@ -15,6 +15,7 @@ public:
     void startWatch();
     void stopWatch();
     bool registerNetworkPrinter(const PrinterItem& item, QString& errorOut);
+    bool unregisterNetworkPrinter(const PrinterItem& item, QString& errorOut);
     bool sendTestPrint(const QString& printerId, QString& errorOut) const;
 
 signals:

@@ -60,6 +60,11 @@ void PrintersPage::setPrinters(const QVector<printedge::services::printer::Print
     rebuildCards();
 }
 
+void PrintersPage::setInstalledPrinters(const QSet<QString>& ids) {
+    installedPrinters_ = ids;
+    rebuildCards();
+}
+
 void PrintersPage::setFeedback(const QString& message, bool isError) {
     feedbackLabel_->setStyleSheet(isError ? QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;")
                                           : QStringLiteral("color: #047857; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
@@ -103,7 +108,8 @@ void PrintersPage::rebuildCards() {
                 "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
             menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit printerSelected(p); });
             menu.addSeparator();
-            menu.addAction(QStringLiteral("Pasang Printer Jaringan"), this, [this, p]() { emit addNetworkRequested(p); });
+            menu.addAction(isInstalled ? QStringLiteral("Lepas Printer Jaringan") : QStringLiteral("Pasang Printer Jaringan"),
+                           this, [this, p]() { emit addNetworkRequested(p); });
             menu.addAction(QStringLiteral("Uji Cetak (Test Print)"), this, [this, p]() { emit testPrintRequested(p); });
             if (p.isVirtualUsb) {
                 menu.addSeparator();
@@ -178,20 +184,23 @@ void PrintersPage::rebuildCards() {
             row->addWidget(detachBtn);
         }
 
+        const bool isInstalled = installedPrinters_.contains(p.id);
         auto* netBtn = new QPushButton(rowFrame);
         netBtn->setFixedSize(34, 34);
-        if (p.isVirtualUsb) {
-            netBtn->setObjectName(QStringLiteral("IconBtn"));
-        } else {
+        if (isInstalled) {
             netBtn->setStyleSheet(QStringLiteral(
-                "QPushButton { background-color: #2563EB; border: none; border-radius: 8px; }"
-                "QPushButton:hover { background-color: #1D4ED8; }"));
+                "QPushButton { background-color: #059669; border: none; border-radius: 8px; }"
+                "QPushButton:hover { background-color: #047857; }"));
+        } else {
+            netBtn->setObjectName(QStringLiteral("IconBtn"));
         }
         netBtn->setIcon(theme::makeIcon(
             theme::IconKind::Network,
-            QColor(p.isVirtualUsb ? QStringLiteral("#475569") : QStringLiteral("#FFFFFF"))));
+            QColor(isInstalled ? QStringLiteral("#FFFFFF") : QStringLiteral("#475569"))));
         netBtn->setIconSize(QSize(16, 16));
-        netBtn->setToolTip(QStringLiteral("Pasang sebagai Printer Jaringan (OS)"));
+        netBtn->setToolTip(isInstalled
+            ? QStringLiteral("Lepas Printer Jaringan (Terpasang)")
+            : QStringLiteral("Pasang sebagai Printer Jaringan (OS)"));
 
         auto* testBtn = new QPushButton(rowFrame);
         testBtn->setObjectName(QStringLiteral("IconBtn"));

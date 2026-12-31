@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QLabel>
+#include <QSet>
 #include <QVBoxLayout>
 #include <QVector>
 #include <QWidget>
@@ -16,6 +17,7 @@ public:
     explicit PrintersPage(QWidget* parent = nullptr);
 
     void setPrinters(const QVector<printedge::services::printer::PrinterItem>& printers);
+    void setInstalledPrinters(const QSet<QString>& ids);
     void setServerContext(const QString& serverLabel);
     void setFeedback(const QString& message, bool isError = false);
 
@@ -33,6 +35,7 @@ private:
     void rebuildCards();
 
     QVector<printedge::services::printer::PrinterItem> printers_;
+    QSet<QString> installedPrinters_;
     QLabel* subLabel_ = nullptr;
     QLabel* feedbackLabel_ = nullptr;
     QVBoxLayout* cardsLayout_ = nullptr;

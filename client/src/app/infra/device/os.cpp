@@ -57,4 +57,42 @@ bool OsPrinter::registerNetworkPrinter(const QString& name, const QString& host,
 #endif
 }
 
+bool OsPrinter::unregisterNetworkPrinter(const QString& name, QString& errorOut) {
+    QString sanitized = name;
+    sanitized.replace(' ', '_');
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+    QProcess proc;
+    proc.start(QStringLiteral("lpadmin"), {QStringLiteral("-x"), sanitized});
+    if (!proc.waitForFinished(5000)) {
+        proc.kill();
+        proc.waitForFinished(1000);
+        errorOut = QStringLiteral("lpadmin -x timed out");
+        return false;
+    }
+    if (proc.exitCode() != 0) {
+        errorOut = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+        return false;
+    }
+    return true;
+#elif defined(Q_OS_WIN)
+    const QString ps = QStringLiteral("Remove-Printer -Name '%1'").arg(name);
+    QProcess proc;
+    proc.start(QStringLiteral("powershell"), {QStringLiteral("-NoProfile"), QStringLiteral("-Command"), ps});
+    if (!proc.waitForFinished(8000)) {
+        proc.kill();
+        proc.waitForFinished(1000);
+        errorOut = QStringLiteral("Remove-Printer timed out");
+        return false;
+    }
+    if (proc.exitCode() != 0) {
+        errorOut = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+        return false;
+    }
+    return true;
+#else
+    errorOut = QStringLiteral("Unsupported OS");
+    return false;
+#endif
+}
+
 } // namespace printedge::core::link
