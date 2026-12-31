@@ -15,9 +15,9 @@
 #include "app/services/logs/services.hpp"
 #include "app/services/printer/services.hpp"
 #include "app/services/usb/services.hpp"
+#include "app/ui/pages/auth/page.hpp"
 #include "app/ui/pages/config/page.hpp"
 #include "app/ui/pages/printers/page.hpp"
-#include "app/ui/pages/scan/page.hpp"
 
 namespace printedge::ui {
 
@@ -34,7 +34,8 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private slots:
-    void onConnectRequested(const QString& host, quint16 port, const QString& password);
+    void onLoginRequested(const QString& host, quint16 port, const QString& pin);
+    void onSeederRequested(const QString& host, quint16 port, const QString& adminPin, bool demo);
     void onDisconnectClicked();
     void onPrinterConnected(const printedge::services::printer::PrinterItem& item);
     void onPrinterDisconnected(const QString& printerId);
@@ -56,14 +57,15 @@ private:
     printedge::services::admin::AdminService* adminService_ = nullptr;
     QSystemTrayIcon* trayIcon_ = nullptr;
 
-    QPushButton* navScan_ = nullptr;
+    QStackedWidget* rootStack_ = nullptr;
+    pages::AuthPage* authPage_ = nullptr;
+
     QPushButton* navPrinters_ = nullptr;
     QPushButton* navConfig_ = nullptr;
     QPushButton* disconnectBtn_ = nullptr;
     QLabel* connBadge_ = nullptr;
     QStackedWidget* stack_ = nullptr;
 
-    pages::ScanPage* scanPage_ = nullptr;
     pages::PrintersPage* printersPage_ = nullptr;
     pages::ConfigPage* configPage_ = nullptr;
 

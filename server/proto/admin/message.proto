@@ -42,7 +42,15 @@ message DbStatusResponse {
   uint64 total_logs = 3;
 }
 
-message RunSeedRequest {}
+enum SeedMode {
+  SEED_MODE_UNSPECIFIED = 0;
+  SEED_MODE_BASE = 1;
+  SEED_MODE_DEMO = 2;
+}
+
+message RunSeedRequest {
+  SeedMode mode = 1;
+}
 
 message RunSeedResponse {
   bool ok = 1;

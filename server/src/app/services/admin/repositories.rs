@@ -98,7 +98,7 @@ impl AdminConfigRepository {
             .map_err(|e| format!("db status error: {e}"))
     }
 
-    pub async fn run_seed(&self) -> Result<(), String> {
-        seeders::run(&self.pool).await
+    pub async fn run_seed(&self, demo: bool) -> Result<(), String> {
+        seeders::run_with_mode(&self.pool, demo).await
     }
 }

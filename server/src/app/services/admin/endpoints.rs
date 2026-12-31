@@ -4,7 +4,7 @@ use crate::app::infra::config::PrinterMode;
 use crate::app::infra::transport::pb::admin::admin_service_server::AdminService;
 use crate::app::infra::transport::pb::admin::{
     DbStatusResponse, GetConfigRequest, GetDbStatusRequest, KickLockRequest, KickLockResponse,
-    PrinterRule as PbPrinterRule, RunSeedRequest, RunSeedResponse, ServerConfig,
+    PrinterRule as PbPrinterRule, RunSeedRequest, RunSeedResponse, SeedMode, ServerConfig,
     UpdateConfigRequest, UpdateConfigResponse,
 };
 use crate::app::infra::transport::pb::printer::PrinterMode as PbPrinterMode;
@@ -111,7 +111,8 @@ impl AdminService for AdminGrpc {
         req: Request<RunSeedRequest>,
     ) -> Result<Response<RunSeedResponse>, Status> {
         self.auth.authorize(req.metadata(), Role::Admin).await?;
-        self.service.run_seed().await.map_err(Status::internal)?;
+        let demo = req.into_inner().mode == SeedMode::Demo as i32;
+        self.service.run_seed(demo).await.map_err(Status::internal)?;
         Ok(Response::new(RunSeedResponse { ok: true }))
     }
 }

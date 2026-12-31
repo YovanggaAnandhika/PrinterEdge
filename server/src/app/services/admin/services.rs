@@ -28,7 +28,7 @@ impl AdminServiceImpl {
         self.repo.db_status().await
     }
 
-    pub async fn run_seed(&self) -> Result<(), String> {
-        self.repo.run_seed().await
+    pub async fn run_seed(&self, demo: bool) -> Result<(), String> {
+        self.repo.run_seed(demo).await
     }
 }

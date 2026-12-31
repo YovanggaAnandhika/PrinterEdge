@@ -99,7 +99,7 @@ bool AdminRepository::getDbStatus(DbStatusData& out, QString& errorOut) {
     return true;
 }
 
-bool AdminRepository::runSeed(QString& errorOut) {
+bool AdminRepository::runSeed(bool demo, QString& errorOut) {
     auto* stub = channel_->adminStub();
     if (!stub) return false;
 
@@ -107,6 +107,7 @@ bool AdminRepository::runSeed(QString& errorOut) {
     channel_->attachAuth(ctx);
 
     printedge::admin::RunSeedRequest req;
+    req.set_mode(demo ? printedge::admin::SEED_MODE_DEMO : printedge::admin::SEED_MODE_BASE);
     printedge::admin::RunSeedResponse resp;
     const auto st = stub->RunSeed(&ctx, req, &resp);
     if (!st.ok()) {

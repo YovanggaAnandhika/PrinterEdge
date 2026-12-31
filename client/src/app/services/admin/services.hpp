@@ -15,7 +15,7 @@ public:
     bool updateConfig(const ServerConfigData& cfg, QString& errorOut);
     bool kickLock(const QString& printerId, QString& errorOut);
     bool getDbStatus(DbStatusData& out, QString& errorOut);
-    bool runSeed(QString& errorOut);
+    bool runSeed(bool demo, QString& errorOut);
 
 private:
     AdminRepository repo_;

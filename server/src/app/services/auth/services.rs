@@ -94,7 +94,7 @@ mod tests {
         seeders::run(&pool).await.expect("seed");
         let svc = AuthServiceImpl::new(SessionRepository::new(pool));
 
-        let pair = svc.login("admin", "laptop-1").await.expect("login");
+        let pair = svc.login("000000", "laptop-1").await.expect("login");
         assert_eq!(pair.role, Role::Admin);
         let session = svc.verify_token(&pair.token).await.expect("valid token");
         assert_eq!(session.client_name, "laptop-1");

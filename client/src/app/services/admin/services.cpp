@@ -21,8 +21,8 @@ bool AdminService::getDbStatus(DbStatusData& out, QString& errorOut) {
     return repo_.getDbStatus(out, errorOut);
 }
 
-bool AdminService::runSeed(QString& errorOut) {
-    return repo_.runSeed(errorOut);
+bool AdminService::runSeed(bool demo, QString& errorOut) {
+    return repo_.runSeed(demo, errorOut);
 }
 
 } // namespace printedge::services::admin

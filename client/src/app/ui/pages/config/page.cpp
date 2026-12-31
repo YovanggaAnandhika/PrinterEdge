@@ -400,7 +400,7 @@ void ConfigPage::onChangePassword() {
 
 void ConfigPage::onRunSeed() {
     QString err;
-    if (!adminService_->runSeed(err)) {
+    if (!adminService_->runSeed(false, err)) {
         setStatus(err, true);
         return;
     }
