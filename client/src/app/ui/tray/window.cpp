@@ -5,6 +5,7 @@
 
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHostInfo>
@@ -12,6 +13,7 @@
 #include <QShortcut>
 #include <QSplitter>
 #include <QStyle>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -218,7 +220,40 @@ TrayWindow::TrayWindow(QWidget* parent)
     root->addWidget(splitter, 1);
     rootStack_->addWidget(shell);
 
-    setCentralWidget(rootStack_);
+    auto* centralContainer = new QWidget(this);
+    auto* centralLay = new QVBoxLayout(centralContainer);
+    centralLay->setContentsMargins(0, 0, 0, 0);
+    centralLay->setSpacing(0);
+    centralLay->addWidget(rootStack_, 1);
+
+    auto* footer = new QFrame(centralContainer);
+    footer->setObjectName(QStringLiteral("AppFooter"));
+    footer->setFixedHeight(44);
+    footer->setStyleSheet(QStringLiteral(
+        "QFrame#AppFooter { background-color: #FFFFFF; border: none; border-top: 1px solid #E2E8F0; border-radius: 0px; }"));
+    auto* footLay = new QHBoxLayout(footer);
+    footLay->setContentsMargins(24, 0, 24, 0);
+    footLay->setSpacing(12);
+
+    auto* verLbl = new QLabel(QStringLiteral("PrintEdge v0.1.0"), footer);
+    verLbl->setStyleSheet(QStringLiteral("background: transparent; border: none; color: #64748B; font-size: 12px; font-weight: 500;"));
+
+    auto* authorBtn = new QPushButton(QStringLiteral("By Yovangga Anandhika"), footer);
+    authorBtn->setCursor(Qt::PointingHandCursor);
+    authorBtn->setToolTip(QStringLiteral("https://github.com/YovanggaAnandhika"));
+    authorBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background: transparent; border: none; color: #475569; font-size: 12px; font-weight: 600; padding: 4px 0px; }"
+        "QPushButton:hover { color: #2563EB; }"));
+    connect(authorBtn, &QPushButton::clicked, this, []() {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/YovanggaAnandhika")));
+    });
+
+    footLay->addWidget(verLbl);
+    footLay->addStretch();
+    footLay->addWidget(authorBtn);
+    centralLay->addWidget(footer);
+
+    setCentralWidget(centralContainer);
 
     trayIcon_->setIcon(style()->standardIcon(QStyle::SP_DriveNetIcon));
     auto* trayMenu = new QMenu(this);
