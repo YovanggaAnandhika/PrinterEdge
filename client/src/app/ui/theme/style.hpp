@@ -160,6 +160,11 @@ inline QString appStyleSheet() {
         QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
             border: 1px solid #2563EB;
         }
+        QComboBox::drop-down {
+            border: none;
+            width: 24px;
+            background: transparent;
+        }
         QComboBox QAbstractItemView {
             background-color: #FFFFFF;
             color: #0F172A;
@@ -250,6 +255,7 @@ inline QString appStyleSheet() {
         }
         QTabWidget::pane {
             border: none;
+            border-top: 1px solid #E2E8F0;
             background-color: transparent;
         }
         QTabBar::tab {

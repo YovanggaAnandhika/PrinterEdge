@@ -4,6 +4,7 @@
 #include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
@@ -93,6 +94,24 @@ void PrintersPage::rebuildCards() {
         rowFrame->setCursor(Qt::PointingHandCursor);
         rowFrame->setProperty("printerId", p.id);
         rowFrame->installEventFilter(this);
+        rowFrame->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(rowFrame, &QWidget::customContextMenuRequested, this, [this, rowFrame, p](const QPoint& pos) {
+            QMenu menu(this);
+            menu.setStyleSheet(QStringLiteral(
+                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; padding: 4px; }"
+                "QMenu::item { padding: 8px 16px; color: #0F172A; }"
+                "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+            menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit printerSelected(p); });
+            menu.addSeparator();
+            menu.addAction(QStringLiteral("Pasang Printer Jaringan"), this, [this, p]() { emit addNetworkRequested(p); });
+            menu.addAction(QStringLiteral("Uji Cetak (Test Print)"), this, [this, p]() { emit testPrintRequested(p); });
+            if (p.isVirtualUsb) {
+                menu.addSeparator();
+                menu.addAction(QStringLiteral("Hubungkan Virtual USB"), this, [this, p]() { emit attachUsbRequested(p); });
+                menu.addAction(QStringLiteral("Lepas Virtual USB"), this, [this, p]() { emit detachUsbRequested(p); });
+            }
+            menu.exec(rowFrame->mapToGlobal(pos));
+        });
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
             "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"

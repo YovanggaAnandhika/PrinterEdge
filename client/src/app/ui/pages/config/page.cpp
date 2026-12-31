@@ -3,8 +3,11 @@
 
 #include <QAbstractSpinBox>
 #include <QDateTime>
+#include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QMenu>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QTabBar>
@@ -15,9 +18,9 @@ namespace printedge::ui::pages {
 namespace {
 QFrame* makeSettingRow(const QString& label, const QString& hint, QWidget* control, QWidget* parent) {
     auto* rowFrame = new QFrame(parent);
+    rowFrame->setObjectName(QStringLiteral("SettingRow"));
     rowFrame->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-        "QFrame QLabel { background: transparent; border: none; }"));
+        "QFrame#SettingRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* row = new QHBoxLayout(rowFrame);
     row->setContentsMargins(28, 18, 28, 18);
     row->setSpacing(16);
@@ -54,8 +57,9 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     topLay->setSpacing(0);
 
     auto* pageHead = new QFrame(topWrap);
+    pageHead->setObjectName(QStringLiteral("PageHead"));
     pageHead->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#PageHead { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* hCol = new QVBoxLayout(pageHead);
     hCol->setContentsMargins(28, 16, 28, 14);
     hCol->setSpacing(2);
@@ -75,9 +79,9 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     lockedLay->setContentsMargins(0, 0, 0, 0);
     lockedLay->setSpacing(0);
     auto* lockedRow = new QFrame(lockedPage);
+    lockedRow->setObjectName(QStringLiteral("LockedRow"));
     lockedRow->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-        "QFrame QLabel { background: transparent; border: none; }"));
+        "QFrame#LockedRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* lcLay = new QVBoxLayout(lockedRow);
     lcLay->setContentsMargins(28, 22, 28, 22);
     lcLay->setSpacing(4);
@@ -142,7 +146,7 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     auto* tabPrLay = new QVBoxLayout(tabPrinters);
     tabPrLay->setContentsMargins(0, 0, 0, 0);
     tabPrLay->addWidget(prScroll);
-    tabs->addTab(tabPrinters, QStringLiteral("Printer & Lock"));
+    tabs->addTab(tabPrinters, QStringLiteral("Printer && Lock"));
 
     // Tab 3: Database & Log
     auto* tabDb = new QWidget(tabs);
@@ -151,9 +155,9 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     dbLay->setSpacing(0);
 
     auto* dbBar = new QFrame(tabDb);
+    dbBar->setObjectName(QStringLiteral("DbBar"));
     dbBar->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"
-        "QFrame QLabel { background: transparent; border: none; }"));
+        "QFrame#DbBar { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* dbRow = new QHBoxLayout(dbBar);
     dbRow->setContentsMargins(28, 12, 28, 12);
     dbRow->setSpacing(16);
@@ -190,29 +194,101 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     logsScroll->setWidget(logsContent);
     dbLay->addWidget(logsScroll, 1);
 
-    tabs->addTab(tabDb, QStringLiteral("Database & Log"));
+    tabs->addTab(tabDb, QStringLiteral("Database && Log"));
 
     viewStack_->addWidget(tabs);
+
+    // View 2: Dedicated Edit Aturan Printer Page (edge-to-edge, full-width bottom Save)
+    auto* ruleEditPage = new QWidget(viewStack_);
+    ruleEditPage->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
+    auto* reLay = new QVBoxLayout(ruleEditPage);
+    reLay->setContentsMargins(0, 0, 0, 0);
+    reLay->setSpacing(0);
+
+    auto* reHead = new QFrame(ruleEditPage);
+    reHead->setObjectName(QStringLiteral("RuleEditHead"));
+    reHead->setStyleSheet(QStringLiteral(
+        "QFrame#RuleEditHead { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    auto* reHeadLay = new QHBoxLayout(reHead);
+    reHeadLay->setContentsMargins(24, 14, 28, 14);
+    reHeadLay->setSpacing(14);
+
+    auto* reBack = new QPushButton(reHead);
+    reBack->setFixedSize(36, 36);
+    reBack->setCursor(Qt::PointingHandCursor);
+    reBack->setToolTip(QStringLiteral("Kembali (Esc)"));
+    reBack->setIcon(theme::makeIcon(theme::IconKind::Back));
+    reBack->setIconSize(QSize(16, 16));
+    reBack->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
+        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
+    connect(reBack, &QPushButton::clicked, this, &ConfigPage::backToTabs);
+
+    auto* reTitleCol = new QVBoxLayout();
+    reTitleCol->setSpacing(2);
+    auto* reTitle = new QLabel(QStringLiteral("Edit Aturan Printer"), reHead);
+    reTitle->setObjectName(QStringLiteral("CardTitle"));
+    auto* reSub = new QLabel(QStringLiteral("Atur nama alias dan mode koneksi printer"), reHead);
+    reSub->setObjectName(QStringLiteral("CardMeta"));
+    reTitleCol->addWidget(reTitle);
+    reTitleCol->addWidget(reSub);
+    reHeadLay->addWidget(reBack);
+    reHeadLay->addLayout(reTitleCol, 1);
+    reLay->addWidget(reHead);
+
+    ruleAliasEdit_ = new QLineEdit(ruleEditPage);
+    ruleAliasEdit_->setFixedWidth(260);
+    ruleModeCombo_ = new QComboBox(ruleEditPage);
+    ruleModeCombo_->setFixedWidth(260);
+    ruleModeCombo_->addItems({QStringLiteral("Virtual USB"), QStringLiteral("Network")});
+
+    reLay->addWidget(makeSettingRow(
+        QStringLiteral("Alias Printer"), QStringLiteral("Nama tampilan printer di daftar"), ruleAliasEdit_, ruleEditPage));
+    reLay->addWidget(makeSettingRow(
+        QStringLiteral("Mode Koneksi"), QStringLiteral("Pilih Virtual USB atau Network"), ruleModeCombo_, ruleEditPage));
+    reLay->addStretch();
+
+    ruleEditStatus_ = new QLabel(ruleEditPage);
+    ruleEditStatus_->setContentsMargins(28, 10, 28, 10);
+    ruleEditStatus_->setVisible(false);
+    reLay->addWidget(ruleEditStatus_);
+
+    auto* reSaveBtn = new QPushButton(QStringLiteral("Simpan Aturan"), ruleEditPage);
+    reSaveBtn->setMinimumHeight(48);
+    reSaveBtn->setCursor(Qt::PointingHandCursor);
+    reSaveBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"));
+    connect(reSaveBtn, &QPushButton::clicked, this, &ConfigPage::onSaveRule);
+    reLay->addWidget(reSaveBtn);
+
+    viewStack_->addWidget(ruleEditPage);
     topLay->addWidget(viewStack_, 1);
     root->addWidget(topWrap, 1);
 
-    // Edge-to-Edge Bottom Bar
+    // Edge-to-Edge Full-Width Bottom Save Bar
     auto* bar = new QFrame(this);
-    bar->setObjectName(QStringLiteral("BottomBar"));
+    bar->setObjectName(QStringLiteral("BottomSaveBar"));
+    bar->setStyleSheet(QStringLiteral("QFrame#BottomSaveBar { background-color: #FFFFFF; border: none; }"));
     bottomBar_ = bar;
-    auto* barLay = new QHBoxLayout(bar);
-    barLay->setContentsMargins(28, 12, 28, 12);
-    barLay->setSpacing(12);
+    auto* barLay = new QVBoxLayout(bar);
+    barLay->setContentsMargins(0, 0, 0, 0);
+    barLay->setSpacing(0);
 
     statusLabel_ = new QLabel(bar);
-    auto* saveBtn = new QPushButton(bar);
-    saveBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
-    saveBtn->setIcon(theme::makeIcon(theme::IconKind::Save, QColor(QStringLiteral("#FFFFFF"))));
-    saveBtn->setIconSize(QSize(16, 16));
-    saveBtn->setToolTip(QStringLiteral("Simpan Konfigurasi"));
+    statusLabel_->setContentsMargins(28, 10, 28, 10);
+    statusLabel_->setVisible(false);
+
+    auto* saveBtn = new QPushButton(QStringLiteral("Simpan Konfigurasi"), bar);
+    saveBtn->setMinimumHeight(48);
+    saveBtn->setCursor(Qt::PointingHandCursor);
+    saveBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"
+        "QPushButton:pressed { background-color: #1E40AF; }"));
     connect(saveBtn, &QPushButton::clicked, this, &ConfigPage::onSave);
 
-    barLay->addWidget(statusLabel_, 1);
+    barLay->addWidget(statusLabel_);
     barLay->addWidget(saveBtn);
     root->addWidget(bar);
     bottomBar_->setVisible(false);
@@ -251,8 +327,40 @@ void ConfigPage::refresh(const QVector<printedge::services::printer::PrinterItem
     refreshDbAndLogs();
 }
 
+void ConfigPage::backToTabs() {
+    if (!authService_->isLoggedIn() || !authService_->isAdmin()) return;
+    viewStack_->setCurrentIndex(1);
+    bottomBar_->setVisible(true);
+    emit breadcrumbChanged(QStringLiteral("Pengaturan  /  Konfigurasi"));
+}
+
+void ConfigPage::openRuleEdit(const printedge::services::printer::PrinterItem& item) {
+    editRuleId_ = item.id;
+    ruleAliasEdit_->setText(item.alias.isEmpty() ? item.product : item.alias);
+    ruleModeCombo_->setCurrentIndex(item.isVirtualUsb ? 0 : 1);
+    ruleEditStatus_->setVisible(false);
+    bottomBar_->setVisible(false);
+    viewStack_->setCurrentIndex(2);
+    emit breadcrumbChanged(QStringLiteral("Pengaturan  /  Konfigurasi  /  Edit Aturan"));
+}
+
+void ConfigPage::kickPrinterLock(const QString& printerId) {
+    QString err;
+    if (!adminService_->kickLock(printerId, err)) {
+        setStatus(err, true);
+        return;
+    }
+    for (auto& p : printers_) {
+        if (p.id == printerId) {
+            p.locked = false;
+            p.lockedBy.clear();
+        }
+    }
+    rebuildRuleCards();
+    setStatus(QStringLiteral("Lock dilepas."));
+}
+
 void ConfigPage::rebuildRuleCards() {
-    ruleWidgets_.clear();
     while (rulesLayout_->count() > 0) {
         QLayoutItem* item = rulesLayout_->takeAt(0);
         if (item->widget()) item->widget()->deleteLater();
@@ -261,7 +369,8 @@ void ConfigPage::rebuildRuleCards() {
 
     if (printers_.isEmpty()) {
         auto* emptyRow = new QFrame(this);
-        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        emptyRow->setObjectName(QStringLiteral("EmptyRow"));
+        emptyRow->setStyleSheet(QStringLiteral("QFrame#EmptyRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
         auto* lay = new QHBoxLayout(emptyRow);
         lay->setContentsMargins(28, 20, 28, 20);
         auto* empty = new QLabel(QStringLiteral("Tidak ada printer USB."), emptyRow);
@@ -272,53 +381,100 @@ void ConfigPage::rebuildRuleCards() {
         return;
     }
 
+    auto* headRow = new QFrame(this);
+    headRow->setObjectName(QStringLiteral("RuleHead"));
+    headRow->setStyleSheet(QStringLiteral(
+        "QFrame#RuleHead { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"
+        "QFrame#RuleHead QLabel { background: transparent; border: none; }"));
+    auto* headLay = new QHBoxLayout(headRow);
+    headLay->setContentsMargins(28, 10, 28, 10);
+    headLay->setSpacing(12);
+    auto* hName = new QLabel(QStringLiteral("PRINTER"), headRow);
+    hName->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.6px;"));
+    auto* hMode = new QLabel(QStringLiteral("MODE"), headRow);
+    hMode->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.6px;"));
+    auto* hLock = new QLabel(QStringLiteral("STATUS LOCK"), headRow);
+    hLock->setStyleSheet(QStringLiteral("font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.6px;"));
+    hLock->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    headLay->addWidget(hName, 2);
+    headLay->addWidget(hMode, 1);
+    headLay->addWidget(hLock);
+    rulesLayout_->addWidget(headRow);
+
     for (const auto& p : printers_) {
         auto* rowFrame = new QFrame(this);
+        rowFrame->setObjectName(QStringLiteral("RuleRow"));
+        rowFrame->setCursor(Qt::PointingHandCursor);
+        rowFrame->setProperty("printerId", p.id);
+        rowFrame->installEventFilter(this);
+        rowFrame->setContextMenuPolicy(Qt::CustomContextMenu);
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame QLabel { background: transparent; border: none; }"));
+            "QFrame#RuleRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+            "QFrame#RuleRow:hover { background-color: #F8FAFC; }"
+            "QFrame#RuleRow QLabel { background: transparent; border: none; }"));
+
         auto* row = new QHBoxLayout(rowFrame);
-        row->setContentsMargins(28, 14, 28, 14);
+        row->setContentsMargins(28, 16, 28, 16);
         row->setSpacing(12);
 
-        auto* aliasEdit = new QLineEdit(p.alias.isEmpty() ? p.product : p.alias, rowFrame);
-        auto* modeCombo = new QComboBox(rowFrame);
-        modeCombo->addItems({QStringLiteral("Virtual USB"), QStringLiteral("Network")});
-        modeCombo->setCurrentIndex(p.isVirtualUsb ? 0 : 1);
+        const QString displayName = p.alias.isEmpty() ? p.product : p.alias;
+        auto* nameCol = new QVBoxLayout();
+        nameCol->setSpacing(2);
+        auto* nameLbl = new QLabel(displayName, rowFrame);
+        nameLbl->setObjectName(QStringLiteral("CardTitle"));
+        auto* idLbl = new QLabel(p.id, rowFrame);
+        idLbl->setObjectName(QStringLiteral("CardMeta"));
+        nameCol->addWidget(nameLbl);
+        nameCol->addWidget(idLbl);
+
+        auto* modeLbl = new QLabel(p.isVirtualUsb ? QStringLiteral("Virtual USB") : QStringLiteral("Network"), rowFrame);
+        modeLbl->setStyleSheet(QStringLiteral("font-size: 13px; color: #334155; font-weight: 500;"));
 
         auto* lockLbl = new QLabel(
             p.locked ? QStringLiteral("Terkunci: %1").arg(p.lockedBy) : QStringLiteral("Bebas"), rowFrame);
+        lockLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         lockLbl->setStyleSheet(p.locked
             ? QStringLiteral("color: #B45309; font-size: 12px; font-weight: 600;")
             : QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
 
-        auto* kickBtn = new QPushButton(rowFrame);
-        kickBtn->setObjectName(QStringLiteral("IconDangerBtn"));
-        kickBtn->setIcon(theme::makeIcon(theme::IconKind::Detach, QColor(QStringLiteral("#DC2626"))));
-        kickBtn->setIconSize(QSize(15, 15));
-        kickBtn->setToolTip(QStringLiteral("Paksa Lepas Lock USB (Kick)"));
-        kickBtn->setEnabled(p.locked);
-        connect(kickBtn, &QPushButton::clicked, this, [this, id = p.id, lockLbl, kickBtn]() {
-            QString err;
-            if (!adminService_->kickLock(id, err)) {
-                setStatus(err, true);
-                return;
+        row->addLayout(nameCol, 2);
+        row->addWidget(modeLbl, 1);
+        row->addWidget(lockLbl);
+
+        connect(rowFrame, &QWidget::customContextMenuRequested, this, [this, rowFrame, p](const QPoint& pos) {
+            QMenu menu(this);
+            menu.setStyleSheet(QStringLiteral(
+                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; padding: 4px; }"
+                "QMenu::item { padding: 8px 16px; color: #0F172A; }"
+                "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+            menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit viewPrinterRequested(p); });
+            menu.addAction(QStringLiteral("Edit Aturan Printer"), this, [this, p]() { openRuleEdit(p); });
+            if (p.locked) {
+                menu.addSeparator();
+                menu.addAction(QStringLiteral("Paksa Lepas Lock (Kick)"), this, [this, id = p.id]() { kickPrinterLock(id); });
             }
-            lockLbl->setText(QStringLiteral("Bebas"));
-            lockLbl->setStyleSheet(QStringLiteral("color: #059669; font-size: 12px; font-weight: 600;"));
-            kickBtn->setEnabled(false);
-            setStatus(QStringLiteral("Lock dilepas."));
+            menu.exec(rowFrame->mapToGlobal(pos));
         });
 
-        row->addWidget(aliasEdit, 2);
-        row->addWidget(modeCombo, 1);
-        row->addWidget(lockLbl);
-        row->addWidget(kickBtn);
         rulesLayout_->addWidget(rowFrame);
-
-        ruleWidgets_.append(RuleWidgets{p.id, aliasEdit, modeCombo});
     }
     rulesLayout_->addStretch();
+}
+
+bool ConfigPage::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::MouseButtonDblClick) {
+        const auto* me = static_cast<QMouseEvent*>(event);
+        if (me->button() == Qt::LeftButton) {
+            const QString id = watched->property("printerId").toString();
+            for (const auto& p : printers_) {
+                if (p.id == id) {
+                    emit viewPrinterRequested(p);
+                    return true;
+                }
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void ConfigPage::refreshDbAndLogs() {
@@ -340,9 +496,9 @@ void ConfigPage::refreshDbAndLogs() {
     if (logService_->listLogs(20, logs, err) && !logs.isEmpty()) {
         for (const auto& l : logs) {
             auto* rowFrame = new QFrame(this);
+            rowFrame->setObjectName(QStringLiteral("LogRow"));
             rowFrame->setStyleSheet(QStringLiteral(
-                "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-                "QFrame QLabel { background: transparent; border: none; }"));
+                "QFrame#LogRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
             auto* row = new QHBoxLayout(rowFrame);
             row->setContentsMargins(28, 12, 28, 12);
             auto* info = new QLabel(
@@ -375,11 +531,11 @@ void ConfigPage::onSave() {
     cfg.serverName = serverNameEdit_->text().trimmed();
     cfg.idleReleaseSeconds = static_cast<quint64>(idleSpin_->value());
 
-    for (const auto& rw : ruleWidgets_) {
+    for (const auto& p : printers_) {
         printedge::services::admin::PrinterRuleItem rule;
-        rule.printerId = rw.printerId;
-        rule.alias = rw.aliasEdit->text().trimmed();
-        rule.isVirtualUsb = (rw.modeCombo->currentIndex() == 0);
+        rule.printerId = p.id;
+        rule.alias = p.alias;
+        rule.isVirtualUsb = p.isVirtualUsb;
         cfg.rules.append(rule);
     }
 
@@ -389,6 +545,46 @@ void ConfigPage::onSave() {
         return;
     }
     setStatus(QStringLiteral("Konfigurasi tersimpan."));
+}
+
+void ConfigPage::onSaveRule() {
+    printedge::services::admin::ServerConfigData cfg;
+    cfg.serverName = serverNameEdit_->text().trimmed();
+    cfg.idleReleaseSeconds = static_cast<quint64>(idleSpin_->value());
+
+    const QString newAlias = ruleAliasEdit_->text().trimmed();
+    const bool newUsb = (ruleModeCombo_->currentIndex() == 0);
+
+    for (auto& p : printers_) {
+        printedge::services::admin::PrinterRuleItem rule;
+        rule.printerId = p.id;
+        if (p.id == editRuleId_) {
+            rule.alias = newAlias;
+            rule.isVirtualUsb = newUsb;
+        } else {
+            rule.alias = p.alias;
+            rule.isVirtualUsb = p.isVirtualUsb;
+        }
+        cfg.rules.append(rule);
+    }
+
+    QString err;
+    if (!adminService_->updateConfig(cfg, err)) {
+        ruleEditStatus_->setStyleSheet(QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
+        ruleEditStatus_->setText(err);
+        ruleEditStatus_->setVisible(true);
+        return;
+    }
+
+    for (auto& p : printers_) {
+        if (p.id == editRuleId_) {
+            p.alias = newAlias;
+            p.isVirtualUsb = newUsb;
+        }
+    }
+    rebuildRuleCards();
+    backToTabs();
+    setStatus(QStringLiteral("Aturan printer tersimpan."));
 }
 
 void ConfigPage::onRunSeed() {
@@ -402,9 +598,11 @@ void ConfigPage::onRunSeed() {
 }
 
 void ConfigPage::setStatus(const QString& msg, bool isError) {
-    statusLabel_->setStyleSheet(isError ? QStringLiteral("color: #DC2626; font-size: 12px;")
-                                        : QStringLiteral("color: #047857; font-size: 12px;"));
+    statusLabel_->setStyleSheet(isError
+        ? QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;")
+        : QStringLiteral("color: #047857; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;"));
     statusLabel_->setText(msg);
+    statusLabel_->setVisible(!msg.isEmpty());
 }
 
 } // namespace printedge::ui::pages

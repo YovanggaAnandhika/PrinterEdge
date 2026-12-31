@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QCheckBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QStackedWidget>
@@ -63,6 +64,13 @@ private:
     QLabel* pinUserLabel_ = nullptr;
     QVector<QLineEdit*> pinBoxes_;
     QLabel* pinErrorLabel_ = nullptr;
+
+    // Step 3: Tambah Server Manual
+    QLineEdit* manualEndpointEdit_ = nullptr;
+
+    // Step 4: Database Seeder
+    QLineEdit* seederPinEdit_ = nullptr;
+    QCheckBox* seederDemoCheck_ = nullptr;
 };
 
 } // namespace printedge::ui::pages

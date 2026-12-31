@@ -16,8 +16,9 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     root->setSpacing(0);
 
     auto* pageHead = new QFrame(this);
+    pageHead->setObjectName(QStringLiteral("PageHead"));
     pageHead->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#PageHead { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* hCol = new QVBoxLayout(pageHead);
     hCol->setContentsMargins(28, 16, 28, 14);
     hCol->setSpacing(2);
@@ -37,9 +38,9 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
 
     // User header row (edge-to-edge)
     auto* userRowFrame = new QFrame(body);
+    userRowFrame->setObjectName(QStringLiteral("UserRow"));
     userRowFrame->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-        "QFrame QLabel { background: transparent; border: none; }"));
+        "QFrame#UserRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* userRow = new QHBoxLayout(userRowFrame);
     userRow->setContentsMargins(28, 18, 28, 18);
     userRow->setSpacing(14);
@@ -66,8 +67,9 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
 
     // Self Change PIN Section (edge-to-edge, no card)
     auto* pinSection = new QFrame(body);
+    pinSection->setObjectName(QStringLiteral("PinSection"));
     pinSection->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#PinSection { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
     auto* pcLay = new QVBoxLayout(pinSection);
     pcLay->setContentsMargins(28, 20, 28, 20);
     pcLay->setSpacing(12);
@@ -91,24 +93,28 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     newPinEdit_->setValidator(digitVal);
     newPinEdit_->setPlaceholderText(QStringLiteral("PIN baru (6 digit)"));
 
-    auto* saveBtn = new QPushButton(pinSection);
-    saveBtn->setObjectName(QStringLiteral("IconPrimaryBtn"));
-    saveBtn->setIcon(theme::makeIcon(theme::IconKind::Save, QColor(QStringLiteral("#FFFFFF"))));
-    saveBtn->setIconSize(QSize(16, 16));
-    saveBtn->setToolTip(QStringLiteral("Simpan PIN"));
-    connect(saveBtn, &QPushButton::clicked, this, &ProfilePage::onSavePin);
-
     formRow->addWidget(curPinEdit_, 1);
     formRow->addWidget(newPinEdit_, 1);
-    formRow->addWidget(saveBtn);
     pcLay->addLayout(formRow);
-
-    statusLbl_ = new QLabel(pinSection);
-    statusLbl_->setVisible(false);
-    pcLay->addWidget(statusLbl_);
 
     bodyLay->addWidget(pinSection);
     bodyLay->addStretch();
+
+    statusLbl_ = new QLabel(body);
+    statusLbl_->setContentsMargins(28, 10, 28, 10);
+    statusLbl_->setVisible(false);
+    bodyLay->addWidget(statusLbl_);
+
+    auto* saveBtn = new QPushButton(QStringLiteral("Simpan PIN"), body);
+    saveBtn->setMinimumHeight(48);
+    saveBtn->setCursor(Qt::PointingHandCursor);
+    saveBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"
+        "QPushButton:pressed { background-color: #1E40AF; }"));
+    connect(saveBtn, &QPushButton::clicked, this, &ProfilePage::onSavePin);
+    bodyLay->addWidget(saveBtn);
+
     root->addWidget(body, 1);
 }
 

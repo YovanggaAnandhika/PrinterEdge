@@ -1,11 +1,9 @@
 #include "app/ui/pages/auth/page.hpp"
-#include "app/ui/dialogs/seeder/dialog.hpp"
 #include "app/ui/theme/icons.hpp"
 
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHostInfo>
-#include <QInputDialog>
 #include <QKeyEvent>
 #include <QPushButton>
 #include <QRegularExpressionValidator>
@@ -62,14 +60,10 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
             setSeederFeedback(QStringLiteral("Pilih atau tambah server terlebih dahulu."), true);
             return;
         }
-        dialogs::SeederDialog dlg(this);
-        if (dlg.exec() == QDialog::Accepted) {
-            const QString host = selectedEndpoint_.section(':', 0, 0);
-            bool okPort = false;
-            quint16 port = selectedEndpoint_.section(':', 1, 1).toUShort(&okPort);
-            if (!okPort) port = 50051;
-            emit seederRequested(host, port, dlg.adminPin(), dlg.isDemoMode());
-        }
+        seederPinEdit_->clear();
+        seederDemoCheck_->setChecked(false);
+        stepStack_->setCurrentIndex(4);
+        seederPinEdit_->setFocus();
     });
 
     auto* scanBtn = new QPushButton(topBar);
@@ -304,6 +298,174 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     pRoot->addStretch();
     stepStack_->addWidget(pinStep);
 
+    // =========================================================================
+    // STEP 3: Tambah Server Manual (Halaman Sendiri)
+    // =========================================================================
+    auto* manualStep = new QWidget(stepStack_);
+    manualStep->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
+    auto* mRoot = new QVBoxLayout(manualStep);
+    mRoot->setContentsMargins(0, 0, 0, 0);
+    mRoot->setSpacing(0);
+
+    auto* mTop = new QWidget(manualStep);
+    auto* mTopLay = new QHBoxLayout(mTop);
+    mTopLay->setContentsMargins(24, 18, 24, 0);
+    auto* mBack = new QPushButton(mTop);
+    mBack->setFixedSize(36, 36);
+    mBack->setCursor(Qt::PointingHandCursor);
+    mBack->setToolTip(QStringLiteral("Kembali (Esc)"));
+    mBack->setIcon(theme::makeIcon(theme::IconKind::Back));
+    mBack->setIconSize(QSize(16, 16));
+    mBack->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
+        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
+    connect(mBack, &QPushButton::clicked, this, [this]() { stepStack_->setCurrentIndex(0); });
+    mTopLay->addWidget(mBack);
+    mTopLay->addStretch();
+    mRoot->addWidget(mTop);
+
+    mRoot->addStretch();
+    auto* mCenter = new QVBoxLayout();
+    mCenter->setAlignment(Qt::AlignCenter);
+    mCenter->setSpacing(12);
+
+    auto* mTitle = new QLabel(QStringLiteral("Tambah Server STB"), manualStep);
+    mTitle->setAlignment(Qt::AlignCenter);
+    mTitle->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700; color: #0F172A;"));
+    auto* mSub = new QLabel(QStringLiteral("Masukkan alamat IP dan port gRPC STB"), manualStep);
+    mSub->setAlignment(Qt::AlignCenter);
+    mSub->setStyleSheet(QStringLiteral("font-size: 13px; color: #64748B;"));
+
+    manualEndpointEdit_ = new QLineEdit(manualStep);
+    manualEndpointEdit_->setFixedWidth(300);
+    manualEndpointEdit_->setFixedHeight(44);
+    manualEndpointEdit_->setAlignment(Qt::AlignCenter);
+    manualEndpointEdit_->setPlaceholderText(QStringLiteral("127.0.0.1:50051"));
+    manualEndpointEdit_->setStyleSheet(QStringLiteral(
+        "QLineEdit { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; font-size: 15px; color: #0F172A; }"
+        "QLineEdit:focus { border: 2px solid #2563EB; }"));
+
+    auto saveManual = [this]() {
+        const QString input = manualEndpointEdit_->text().trimmed();
+        if (input.isEmpty()) return;
+        const QString host = input.section(':', 0, 0);
+        bool okPort = false;
+        quint16 port = input.section(':', 1, 1).toUShort(&okPort);
+        if (!okPort) port = 50051;
+
+        printedge::core::scan::DiscoveredServer manualSrv;
+        manualSrv.name = host;
+        manualSrv.host = host;
+        manualSrv.port = port;
+        manualSrv.printerCount = 0;
+
+        selectedEndpoint_ = QStringLiteral("%1:%2").arg(host).arg(port);
+        QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
+        settings.setValue(QStringLiteral("lastTarget"), selectedEndpoint_);
+        upsertServer(manualSrv);
+        stepStack_->setCurrentIndex(0);
+    };
+    connect(manualEndpointEdit_, &QLineEdit::returnPressed, this, saveManual);
+
+    mCenter->addWidget(mTitle);
+    mCenter->addWidget(mSub);
+    mCenter->addSpacing(8);
+    mCenter->addWidget(manualEndpointEdit_, 0, Qt::AlignCenter);
+    mRoot->addLayout(mCenter);
+    mRoot->addStretch();
+
+    auto* mSaveBtn = new QPushButton(QStringLiteral("Tambahkan Server"), manualStep);
+    mSaveBtn->setMinimumHeight(48);
+    mSaveBtn->setCursor(Qt::PointingHandCursor);
+    mSaveBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"));
+    connect(mSaveBtn, &QPushButton::clicked, this, saveManual);
+    mRoot->addWidget(mSaveBtn);
+    stepStack_->addWidget(manualStep);
+
+    // =========================================================================
+    // STEP 4: Database Seeder (Halaman Sendiri)
+    // =========================================================================
+    auto* seederStep = new QWidget(stepStack_);
+    seederStep->setStyleSheet(QStringLiteral("background-color: #FFFFFF;"));
+    auto* sRoot = new QVBoxLayout(seederStep);
+    sRoot->setContentsMargins(0, 0, 0, 0);
+    sRoot->setSpacing(0);
+
+    auto* sTop = new QWidget(seederStep);
+    auto* sTopLay = new QHBoxLayout(sTop);
+    sTopLay->setContentsMargins(24, 18, 24, 0);
+    auto* sBack = new QPushButton(sTop);
+    sBack->setFixedSize(36, 36);
+    sBack->setCursor(Qt::PointingHandCursor);
+    sBack->setToolTip(QStringLiteral("Kembali (Esc)"));
+    sBack->setIcon(theme::makeIcon(theme::IconKind::Back));
+    sBack->setIconSize(QSize(16, 16));
+    sBack->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
+        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
+    connect(sBack, &QPushButton::clicked, this, [this]() { stepStack_->setCurrentIndex(0); });
+    sTopLay->addWidget(sBack);
+    sTopLay->addStretch();
+    sRoot->addWidget(sTop);
+
+    sRoot->addStretch();
+    auto* sCenter = new QVBoxLayout();
+    sCenter->setAlignment(Qt::AlignCenter);
+    sCenter->setSpacing(12);
+
+    auto* sTitle = new QLabel(QStringLiteral("Database Seeder"), seederStep);
+    sTitle->setAlignment(Qt::AlignCenter);
+    sTitle->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700; color: #0F172A;"));
+    auto* sSub = new QLabel(QStringLiteral("Masukkan PIN Admin untuk menjalankan seeder"), seederStep);
+    sSub->setAlignment(Qt::AlignCenter);
+    sSub->setStyleSheet(QStringLiteral("font-size: 13px; color: #64748B;"));
+
+    seederPinEdit_ = new QLineEdit(seederStep);
+    seederPinEdit_->setFixedWidth(260);
+    seederPinEdit_->setFixedHeight(44);
+    seederPinEdit_->setEchoMode(QLineEdit::Password);
+    seederPinEdit_->setAlignment(Qt::AlignCenter);
+    seederPinEdit_->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{0,6}")), seederStep));
+    seederPinEdit_->setPlaceholderText(QStringLiteral("PIN Admin (6 digit)"));
+    seederPinEdit_->setStyleSheet(QStringLiteral(
+        "QLineEdit { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; font-size: 15px; color: #0F172A; }"
+        "QLineEdit:focus { border: 2px solid #2563EB; }"));
+
+    seederDemoCheck_ = new QCheckBox(QStringLiteral("Sertakan data demo (log cetak)"), seederStep);
+    seederDemoCheck_->setStyleSheet(QStringLiteral("font-size: 13px; color: #334155;"));
+
+    auto runSeederAction = [this]() {
+        const QString host = selectedEndpoint_.section(':', 0, 0);
+        bool okPort = false;
+        quint16 port = selectedEndpoint_.section(':', 1, 1).toUShort(&okPort);
+        if (!okPort) port = 50051;
+        const QString pin = seederPinEdit_->text();
+        const bool demo = seederDemoCheck_->isChecked();
+        stepStack_->setCurrentIndex(0);
+        emit seederRequested(host, port, pin, demo);
+    };
+    connect(seederPinEdit_, &QLineEdit::returnPressed, this, runSeederAction);
+
+    sCenter->addWidget(sTitle);
+    sCenter->addWidget(sSub);
+    sCenter->addSpacing(8);
+    sCenter->addWidget(seederPinEdit_, 0, Qt::AlignCenter);
+    sCenter->addWidget(seederDemoCheck_, 0, Qt::AlignCenter);
+    sRoot->addLayout(sCenter);
+    sRoot->addStretch();
+
+    auto* sSaveBtn = new QPushButton(QStringLiteral("Jalankan Seeder"), seederStep);
+    sSaveBtn->setMinimumHeight(48);
+    sSaveBtn->setCursor(Qt::PointingHandCursor);
+    sSaveBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #1D4ED8; }"));
+    connect(sSaveBtn, &QPushButton::clicked, this, runSeederAction);
+    sRoot->addWidget(sSaveBtn);
+    stepStack_->addWidget(seederStep);
+
     root->addWidget(stepStack_);
 
     QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
@@ -318,36 +480,18 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
             pinErrorLabel_->setVisible(false);
             stepStack_->setCurrentIndex(1);
             usernameEdit_->setFocus();
-        } else if (stepStack_->currentIndex() == 1) {
+        } else if (stepStack_->currentIndex() == 1 || stepStack_->currentIndex() == 3 || stepStack_->currentIndex() == 4) {
             resetToConnect();
         }
     });
 }
 
 void AuthPage::openManualAdd() {
-    bool ok = false;
     const QString fallback = selectedEndpoint_.isEmpty() ? QStringLiteral("127.0.0.1:50051") : selectedEndpoint_;
-    const QString input = QInputDialog::getText(
-        this, QStringLiteral("Tambah Server"), QStringLiteral("Alamat IP:Port"),
-        QLineEdit::Normal, fallback, &ok).trimmed();
-
-    if (!ok || input.isEmpty()) return;
-
-    const QString host = input.section(':', 0, 0);
-    bool okPort = false;
-    quint16 port = input.section(':', 1, 1).toUShort(&okPort);
-    if (!okPort) port = 50051;
-
-    printedge::core::scan::DiscoveredServer manualSrv;
-    manualSrv.name = host;
-    manualSrv.host = host;
-    manualSrv.port = port;
-    manualSrv.printerCount = 0;
-
-    selectedEndpoint_ = QStringLiteral("%1:%2").arg(host).arg(port);
-    QSettings settings(QStringLiteral("PrintEdge"), QStringLiteral("Client"));
-    settings.setValue(QStringLiteral("lastTarget"), selectedEndpoint_);
-    upsertServer(manualSrv);
+    manualEndpointEdit_->setText(fallback);
+    stepStack_->setCurrentIndex(3);
+    manualEndpointEdit_->setFocus();
+    manualEndpointEdit_->selectAll();
 }
 
 void AuthPage::upsertServer(const printedge::core::scan::DiscoveredServer& srv) {

@@ -223,6 +223,16 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printerDetailPage_, &pages::PrinterDetailPage::addNetworkRequested, this, &TrayWindow::onAddNetworkPrinter);
     connect(printerDetailPage_, &pages::PrinterDetailPage::testPrintRequested, this, &TrayWindow::onTestPrint);
 
+    connect(accountsPage_, &pages::AccountsPage::breadcrumbChanged,
+            breadcrumbLabel_, &QLabel::setText);
+    connect(configPage_, &pages::ConfigPage::breadcrumbChanged,
+            breadcrumbLabel_, &QLabel::setText);
+    connect(configPage_, &pages::ConfigPage::viewPrinterRequested,
+            this, [this](const printedge::services::printer::PrinterItem& item) {
+        navPrinters_->setChecked(true);
+        openPrinterDetail(item);
+    });
+
     scanner_->start();
     tryRestoreSession();
 
@@ -230,7 +240,11 @@ TrayWindow::TrayWindow(QWidget* parent)
     escShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escShortcut, &QShortcut::activated, this, [this]() {
         if (rootStack_->currentIndex() != 1) return;
-        if (stack_->currentIndex() != 0) {
+        if (stack_->currentIndex() == 1 && configPage_->isInRuleEdit()) {
+            configPage_->backToTabs();
+        } else if (stack_->currentIndex() == 2 && accountsPage_->isInForm()) {
+            accountsPage_->backToList();
+        } else if (stack_->currentIndex() != 0) {
             navPrinters_->setChecked(true);
             switchPage(0);
         } else {
@@ -265,9 +279,11 @@ void TrayWindow::switchPage(int index) {
         breadcrumbLabel_->setText(QStringLiteral("Utama  /  Printer"));
     } else if (index == 1) {
         breadcrumbLabel_->setText(QStringLiteral("Pengaturan  /  Konfigurasi"));
+        configPage_->backToTabs();
         configPage_->refresh(printers_);
     } else if (index == 2) {
         breadcrumbLabel_->setText(QStringLiteral("Pengaturan  /  Akun"));
+        accountsPage_->backToList();
         accountsPage_->refresh();
     } else if (index == 3) {
         breadcrumbLabel_->setText(QStringLiteral("Akun  /  Profil"));

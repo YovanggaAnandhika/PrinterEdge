@@ -26,12 +26,24 @@ public:
                QWidget* parent = nullptr);
 
     void refresh(const QVector<printedge::services::printer::PrinterItem>& printers);
+    bool isInRuleEdit() const { return viewStack_ && viewStack_->currentIndex() == 2; }
+    void backToTabs();
+
+signals:
+    void viewPrinterRequested(const printedge::services::printer::PrinterItem& item);
+    void breadcrumbChanged(const QString& text);
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void onSave();
+    void onSaveRule();
     void onRunSeed();
 
 private:
+    void openRuleEdit(const printedge::services::printer::PrinterItem& item);
+    void kickPrinterLock(const QString& printerId);
     void rebuildRuleCards();
     void refreshDbAndLogs();
     void setStatus(const QString& msg, bool isError = false);
@@ -49,12 +61,10 @@ private:
     QSpinBox* idleSpin_ = nullptr;
     QVBoxLayout* rulesLayout_ = nullptr;
 
-    struct RuleWidgets {
-        QString printerId;
-        QLineEdit* aliasEdit = nullptr;
-        QComboBox* modeCombo = nullptr;
-    };
-    QVector<RuleWidgets> ruleWidgets_;
+    QString editRuleId_;
+    QLineEdit* ruleAliasEdit_ = nullptr;
+    QComboBox* ruleModeCombo_ = nullptr;
+    QLabel* ruleEditStatus_ = nullptr;
 
     QLabel* dbDriverPill_ = nullptr;
     QLabel* dbMigPill_ = nullptr;
