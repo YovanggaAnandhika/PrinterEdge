@@ -77,6 +77,7 @@ impl PrinterService for PrinterGrpc {
             let mut total_written: u64 = 0;
             let mut last_printer_id = String::new();
             let mut final_status = "ok".to_string();
+            let mut job_buf: Vec<u8> = Vec::new();
 
             while let Some(chunk_res) = inbound.next().await {
                 let chunk = match chunk_res {
@@ -87,17 +88,26 @@ impl PrinterService for PrinterGrpc {
                         break;
                     }
                 };
-                last_printer_id = chunk.printer_id.clone();
-                let len = chunk.data.len() as u64;
-                match service.write_chunk(&chunk.printer_id, chunk.data).await {
+                if !chunk.printer_id.is_empty() {
+                    last_printer_id = chunk.printer_id.clone();
+                }
+                job_buf.extend_from_slice(&chunk.data);
+                if chunk.eof {
+                    break;
+                }
+            }
+
+            if !last_printer_id.is_empty() && !job_buf.is_empty() {
+                let len = job_buf.len() as u64;
+                match service.write_chunk(&last_printer_id, job_buf).await {
                     Ok(reply) => {
-                        total_written += len;
+                        total_written = len;
                         let _ = tx
                             .send(Ok(PrintStatus {
-                                printer_id: chunk.printer_id,
+                                printer_id: last_printer_id.clone(),
                                 bytes_written: total_written,
                                 device_reply: reply,
-                                done: chunk.eof,
+                                done: true,
                                 error: String::new(),
                             }))
                             .await;
@@ -106,18 +116,14 @@ impl PrinterService for PrinterGrpc {
                         final_status = format!("error: {err}");
                         let _ = tx
                             .send(Ok(PrintStatus {
-                                printer_id: chunk.printer_id,
+                                printer_id: last_printer_id.clone(),
                                 bytes_written: total_written,
                                 device_reply: Vec::new(),
                                 done: true,
                                 error: err,
                             }))
                             .await;
-                        break;
                     }
-                }
-                if chunk.eof {
-                    break;
                 }
             }
 

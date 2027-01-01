@@ -1,5 +1,7 @@
 #include "app/services/printer/services.hpp"
 #include "app/infra/device/os.hpp"
+#include <QMetaObject>
+#include <QThread>
 
 namespace printedge::services::printer {
 
@@ -21,9 +23,26 @@ void PrinterService::stopWatch() {
     repo_.stopWatchStream();
 }
 
+bool PrinterService::ensureSpoolBridge(const PrinterItem& item, QString& errorOut) {
+    const quint16 port = static_cast<quint16>(item.rawPort);
+    if (QThread::currentThread() == spool_.thread()) {
+        return spool_.startPort(channel_, item.id, port, errorOut);
+    }
+    bool ok = false;
+    QString err;
+    QMetaObject::invokeMethod(
+        &spool_,
+        [this, &ok, &err, id = item.id, port]() {
+            ok = spool_.startPort(channel_, id, port, err);
+        },
+        Qt::BlockingQueuedConnection);
+    errorOut = err;
+    return ok;
+}
+
 bool PrinterService::registerNetworkPrinter(const PrinterItem& item, QString& errorOut) {
     const quint16 port = static_cast<quint16>(item.rawPort);
-    if (!spool_.startPort(channel_, item.id, port, errorOut)) {
+    if (!ensureSpoolBridge(item, errorOut)) {
         return false;
     }
     const QString name = item.alias.isEmpty() ? item.product : item.alias;

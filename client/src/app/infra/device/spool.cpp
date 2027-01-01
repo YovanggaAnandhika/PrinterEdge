@@ -1,6 +1,8 @@
 #include "app/infra/device/spool.hpp"
 
 #include <QHostAddress>
+#include <QMetaObject>
+#include <thread>
 
 namespace printedge::core::link {
 
@@ -45,7 +47,47 @@ bool SpoolBridge::startPort(core::grpcclient::GrpcChannel* channel,
                 continue;
             }
 
-            connect(sock, &QTcpSocket::readyRead, this, [sock, stream, printerId]() {
+            auto finalized = std::make_shared<bool>(false);
+            auto finalizeStream = [sock, stream, ctx, printerId, finalized]() {
+                if (*finalized) return;
+                *finalized = true;
+
+                const QByteArray tail = sock->readAll();
+                if (!tail.isEmpty()) {
+                    printedge::printer::PrintChunk chunk;
+                    chunk.set_printer_id(printerId.toStdString());
+                    chunk.set_data(tail.constData(), static_cast<size_t>(tail.size()));
+                    chunk.set_eof(false);
+                    stream->Write(chunk);
+                }
+
+                printedge::printer::PrintChunk eof;
+                eof.set_printer_id(printerId.toStdString());
+                eof.set_eof(true);
+                stream->Write(eof);
+                stream->WritesDone();
+
+                std::thread([sock, stream, ctx]() {
+                    printedge::printer::PrintStatus st;
+                    while (stream->Read(&st)) {
+                        if (!st.device_reply().empty()) {
+                            const QByteArray reply(st.device_reply().data(),
+                                                   static_cast<int>(st.device_reply().size()));
+                            QMetaObject::invokeMethod(sock, [sock, reply]() {
+                                if (sock->isOpen()) sock->write(reply);
+                            }, Qt::QueuedConnection);
+                        }
+                    }
+                    stream->Finish();
+                    QMetaObject::invokeMethod(sock, [sock]() {
+                        sock->disconnectFromHost();
+                        sock->close();
+                    }, Qt::QueuedConnection);
+                }).detach();
+            };
+
+            connect(sock, &QTcpSocket::readyRead, this, [sock, stream, printerId, finalized]() {
+                if (*finalized) return;
                 const QByteArray data = sock->readAll();
                 if (data.isEmpty()) return;
                 printedge::printer::PrintChunk chunk;
@@ -55,13 +97,9 @@ bool SpoolBridge::startPort(core::grpcclient::GrpcChannel* channel,
                 stream->Write(chunk);
             });
 
-            connect(sock, &QTcpSocket::disconnected, this, [sock, stream, ctx, printerId]() {
-                printedge::printer::PrintChunk eof;
-                eof.set_printer_id(printerId.toStdString());
-                eof.set_eof(true);
-                stream->Write(eof);
-                stream->WritesDone();
-                stream->Finish();
+            connect(sock, &QTcpSocket::readChannelFinished, this, finalizeStream);
+            connect(sock, &QTcpSocket::disconnected, this, [sock, finalizeStream]() {
+                finalizeStream();
                 sock->deleteLater();
             });
         }

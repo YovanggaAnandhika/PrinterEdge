@@ -451,6 +451,8 @@ void TrayWindow::onDisconnectClicked() {
 void TrayWindow::onPrinterConnected(const printedge::services::printer::PrinterItem& item) {
     if (printerService_->isNetworkPrinterInstalled(item)) {
         installedPrinters_.insert(item.id);
+        QString bridgeErr;
+        printerService_->ensureSpoolBridge(item, bridgeErr);
     } else {
         installedPrinters_.remove(item.id);
     }
