@@ -23,7 +23,10 @@ PrintEdge mengambil pendekatan yang lebih sederhana: cukup manfaatkan perangkat 
   Cabut kabel USB printer dari server, statusnya langsung diperbarui di semua layar client. Colok lagi, printer siap dipakai kembali.
 
 - **Mendukung Aplikasi & Driver Bawaan Printer**
-  Ingin cetak foto, dokumen Word, struk kasir, atau sekadar mengecek level tinta lewat utilitas resmi merek printer? Bisa. Laptop melihat printer tersebut layaknya terhubung langsung lewat kabel USB.
+  Ingin cetak foto, dokumen kantor, label, atau sekadar mengecek level tinta lewat utilitas resmi merek printer? Bisa. Laptop melihat printer tersebut layaknya terhubung langsung lewat kabel USB.
+
+- **Antrian Cetak Rapi & Bisa Cetak Ulang**
+  Beberapa orang mengirim dokumen di waktu yang sama? Dokumen otomatis mengantre dengan tertib per printer tanpa saling bertabrakan, lengkap dengan tombol batalkan atau cetak ulang langsung dari aplikasi.
 
 - **Kontrol Akses dengan Username & PIN**
   Akses ke server dilindungi akun dengan PIN 6-digit. Admin bisa menambah pengguna baru, mengatur nama panggilan printer, melihat riwayat cetak, atau melepas koneksi pengguna lain bila printer sedang tertahan.
@@ -33,6 +36,25 @@ PrintEdge mengambil pendekatan yang lebih sederhana: cukup manfaatkan perangkat 
 
 - **Lintas Platform**
   Aplikasi desktop tersedia untuk **macOS**, **Windows**, dan **Linux**, sementara server ringan dijalankan di perangkat **Linux / STB Armbian**.
+
+---
+
+## Dukungan Perangkat & Merek Printer
+
+PrintEdge mengenali kemampuan printer secara otomatis saat kabel USB dicolokkan ke server.
+
+| Merek / Kategori | Seri yang Didukung | Cetak Bersama (Jaringan) | Driver & Utilitas Resmi (USB Penuh) |
+| :--- | :--- | :---: | :---: |
+| **Canon** | PIXMA, MAXIFY, imageCLASS, i-SENSYS | Didukung | Didukung |
+| **Epson** | EcoTank / L-Series, M-Series, Dot-Matrix (LQ/LX), TM-Series | Didukung | Didukung |
+| **HP** | DeskJet, Ink Tank, OfficeJet, LaserJet | Didukung | Didukung |
+| **Brother** | HL, DCP, MFC | Didukung | Didukung |
+| **Xerox / Kyocera / Ricoh / Lexmark** | Printer Laser & Kantor | Didukung | Didukung |
+| **Zebra & TSC** | Printer Label & Barcode | Didukung | Didukung |
+| **Star Micronics & Bixolon** | Printer Thermal USB | Didukung | Didukung |
+| **PDF Printer (Bawaan)** | Printer Virtual Server (Simpan & Unduh PDF) | Didukung | — |
+
+> **Catatan**: Sebagian printer *host-based* atau seri *all-in-one* yang membutuhkan fitur pemindaian (*scanner*) dan perawatan tinta paling optimal digunakan melalui **Mode USB Penuh**.
 
 ---
 
