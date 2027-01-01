@@ -16,21 +16,10 @@ set(PROTO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../server/proto")
 set(PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${PROTO_GEN_DIR}")
 
-set(PROTO_MESSAGES
-    "${PROTO_ROOT}/auth/message.proto"
-    "${PROTO_ROOT}/printer/message.proto"
-    "${PROTO_ROOT}/usb/message.proto"
-    "${PROTO_ROOT}/admin/message.proto"
-    "${PROTO_ROOT}/logs/message.proto"
-)
-
-set(PROTO_SERVICES
-    "${PROTO_ROOT}/auth/auth.proto"
-    "${PROTO_ROOT}/printer/printer.proto"
-    "${PROTO_ROOT}/usb/usb.proto"
-    "${PROTO_ROOT}/admin/admin.proto"
-    "${PROTO_ROOT}/logs/logs.proto"
-)
+file(GLOB_RECURSE PROTO_MESSAGES CONFIGURE_DEPENDS "${PROTO_ROOT}/*/message.proto")
+file(GLOB_RECURSE ALL_PROTOS CONFIGURE_DEPENDS "${PROTO_ROOT}/*/*.proto")
+set(PROTO_SERVICES ${ALL_PROTOS})
+list(FILTER PROTO_SERVICES EXCLUDE REGEX "/message\\.proto$")
 
 set(GENERATED_SRCS)
 set(GENERATED_HDRS)
