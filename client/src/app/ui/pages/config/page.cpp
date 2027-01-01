@@ -16,7 +16,7 @@ QFrame* makeSettingRow(const QString& label, const QString& hint, QWidget* contr
     auto* rowFrame = new QFrame(parent);
     rowFrame->setObjectName(QStringLiteral("SettingRow"));
     rowFrame->setStyleSheet(QStringLiteral(
-        "QFrame#SettingRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#SettingRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* row = new QHBoxLayout(rowFrame);
     row->setContentsMargins(28, 18, 28, 18);
     row->setSpacing(16);
@@ -52,7 +52,7 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     auto* pageHead = new QFrame(topWrap);
     pageHead->setObjectName(QStringLiteral("PageHead"));
     pageHead->setStyleSheet(QStringLiteral(
-        "QFrame#PageHead { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#PageHead { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* hCol = new QVBoxLayout(pageHead);
     hCol->setContentsMargins(28, 16, 28, 14);
     hCol->setSpacing(2);
@@ -73,7 +73,7 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     auto* lockedRow = new QFrame(lockedPage);
     lockedRow->setObjectName(QStringLiteral("LockedRow"));
     lockedRow->setStyleSheet(QStringLiteral(
-        "QFrame#LockedRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#LockedRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* lcLay = new QVBoxLayout(lockedRow);
     lcLay->setContentsMargins(28, 22, 28, 22);
     lcLay->setSpacing(4);
@@ -163,9 +163,9 @@ ConfigPage::ConfigPage(printedge::services::auth::AuthService* authService,
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #1D4ED8; }"
-        "QPushButton:pressed { background-color: #1E40AF; }"));
+        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #FACC15; }"
+        "QPushButton:pressed { background-color: #EAB308; }"));
     connect(saveBtn, &QPushButton::clicked, this, &ConfigPage::onSave);
 
     barLay->addWidget(statusLabel_);

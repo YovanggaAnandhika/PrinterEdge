@@ -25,8 +25,8 @@ SeederStep::SeederStep(QWidget* parent) : QWidget(parent) {
     backBtn->setIcon(theme::makeIcon(theme::IconKind::Back));
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
-        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
+        "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
+        "QPushButton:hover { background-color: #FFE500; }"));
     connect(backBtn, &QPushButton::clicked, this, &SeederStep::backRequested);
     topLay->addWidget(backBtn);
     topLay->addStretch();
@@ -52,8 +52,8 @@ SeederStep::SeederStep(QWidget* parent) : QWidget(parent) {
     pinEdit_->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{0,6}")), this));
     pinEdit_->setPlaceholderText(QStringLiteral("PIN Admin (6 digit)"));
     pinEdit_->setStyleSheet(QStringLiteral(
-        "QLineEdit { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; font-size: 15px; color: #0F172A; }"
-        "QLineEdit:focus { border: 2px solid #2563EB; }"));
+        "QLineEdit { background: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; font-size: 15px; font-weight: 700; color: #0F172A; }"
+        "QLineEdit:focus { background: #FEFCE8; border: 2px solid #0F172A; }"));
     connect(pinEdit_, &QLineEdit::returnPressed, this, &SeederStep::submit);
 
     demoCheck_ = new QCheckBox(QStringLiteral("Sertakan data demo (log cetak)"), this);
@@ -71,8 +71,8 @@ SeederStep::SeederStep(QWidget* parent) : QWidget(parent) {
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #1D4ED8; }"));
+        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #FACC15; }"));
     connect(saveBtn, &QPushButton::clicked, this, &SeederStep::submit);
     root->addWidget(saveBtn);
 }

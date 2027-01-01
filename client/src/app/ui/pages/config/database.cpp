@@ -19,7 +19,7 @@ ConfigDatabaseTab::ConfigDatabaseTab(printedge::services::logs::LogService* logS
     auto* dbBar = new QFrame(this);
     dbBar->setObjectName(QStringLiteral("DbBar"));
     dbBar->setStyleSheet(QStringLiteral(
-        "QFrame#DbBar { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#DbBar { background-color: #F5F5F0; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* dbRow = new QHBoxLayout(dbBar);
     dbRow->setContentsMargins(28, 12, 28, 12);
     dbRow->setSpacing(16);
@@ -78,7 +78,7 @@ void ConfigDatabaseTab::refresh() {
             auto* rowFrame = new QFrame(this);
             rowFrame->setObjectName(QStringLiteral("LogRow"));
             rowFrame->setStyleSheet(QStringLiteral(
-                "QFrame#LogRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+                "QFrame#LogRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
             auto* row = new QHBoxLayout(rowFrame);
             row->setContentsMargins(28, 12, 28, 12);
             auto* info = new QLabel(
@@ -95,7 +95,7 @@ void ConfigDatabaseTab::refresh() {
         }
     } else {
         auto* emptyRow = new QFrame(this);
-        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 2px solid #0F172A;"));
         auto* lay = new QHBoxLayout(emptyRow);
         lay->setContentsMargins(28, 18, 28, 18);
         auto* empty = new QLabel(QStringLiteral("Belum ada log cetak."), emptyRow);

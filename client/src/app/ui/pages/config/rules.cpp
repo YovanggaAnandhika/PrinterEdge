@@ -60,7 +60,7 @@ void ConfigRulesTab::rebuild() {
     if (printers_.isEmpty()) {
         auto* emptyRow = new QFrame(this);
         emptyRow->setObjectName(QStringLiteral("EmptyRow"));
-        emptyRow->setStyleSheet(QStringLiteral("QFrame#EmptyRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        emptyRow->setStyleSheet(QStringLiteral("QFrame#EmptyRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
         auto* lay = new QHBoxLayout(emptyRow);
         lay->setContentsMargins(28, 20, 28, 20);
         auto* empty = new QLabel(QStringLiteral("Tidak ada printer USB."), emptyRow);
@@ -74,7 +74,7 @@ void ConfigRulesTab::rebuild() {
     auto* headRow = new QFrame(this);
     headRow->setObjectName(QStringLiteral("RuleHead"));
     headRow->setStyleSheet(QStringLiteral(
-        "QFrame#RuleHead { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"
+        "QFrame#RuleHead { background-color: #F5F5F0; border: none; border-bottom: 2px solid #0F172A; }"
         "QFrame#RuleHead QLabel { background: transparent; border: none; }"));
     auto* headLay = new QHBoxLayout(headRow);
     headLay->setContentsMargins(28, 10, 28, 10);
@@ -99,8 +99,8 @@ void ConfigRulesTab::rebuild() {
         rowFrame->installEventFilter(this);
         rowFrame->setContextMenuPolicy(Qt::CustomContextMenu);
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame#RuleRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame#RuleRow:hover { background-color: #F8FAFC; }"
+            "QFrame#RuleRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
+            "QFrame#RuleRow:hover { background-color: #FEFCE8; }"
             "QFrame#RuleRow QLabel { background: transparent; border: none; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
@@ -134,9 +134,10 @@ void ConfigRulesTab::rebuild() {
         connect(rowFrame, &QWidget::customContextMenuRequested, this, [this, rowFrame, p](const QPoint& pos) {
             QMenu menu(this);
             menu.setStyleSheet(QStringLiteral(
-                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 0px; padding: 0px; }"
-                "QMenu::item { padding: 10px 20px; color: #0F172A; }"
-                "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+                "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
+                "QMenu::item { padding: 10px 20px; color: #0F172A; font-weight: 700; }"
+                "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+                "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
             menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit viewPrinterRequested(p); });
             menu.addAction(QStringLiteral("Edit Aturan Printer"), this, [this, p]() { emit editRuleRequested(p); });
             if (p.locked) {
@@ -176,7 +177,7 @@ RuleEditPage::RuleEditPage(QWidget* parent) : QWidget(parent) {
     auto* head = new QFrame(this);
     head->setObjectName(QStringLiteral("RuleEditHead"));
     head->setStyleSheet(QStringLiteral(
-        "QFrame#RuleEditHead { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#RuleEditHead { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* headLay = new QHBoxLayout(head);
     headLay->setContentsMargins(24, 14, 28, 14);
     headLay->setSpacing(14);
@@ -188,8 +189,8 @@ RuleEditPage::RuleEditPage(QWidget* parent) : QWidget(parent) {
     backBtn->setIcon(theme::makeIcon(theme::IconKind::Back));
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
-        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
+        "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
+        "QPushButton:hover { background-color: #FFE500; }"));
     connect(backBtn, &QPushButton::clicked, this, &RuleEditPage::backRequested);
 
     auto* titleCol = new QVBoxLayout();
@@ -208,7 +209,7 @@ RuleEditPage::RuleEditPage(QWidget* parent) : QWidget(parent) {
         auto* rowFrame = new QFrame(this);
         rowFrame->setObjectName(QStringLiteral("SettingRow"));
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame#SettingRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+            "QFrame#SettingRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 18, 28, 18);
         row->setSpacing(16);
@@ -244,8 +245,8 @@ RuleEditPage::RuleEditPage(QWidget* parent) : QWidget(parent) {
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 0px; font-size: 14px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #1D4ED8; }"));
+        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #FACC15; }"));
     connect(saveBtn, &QPushButton::clicked, this, &RuleEditPage::saveRequested);
     lay->addWidget(saveBtn);
 }

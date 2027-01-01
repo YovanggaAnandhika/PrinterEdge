@@ -17,7 +17,7 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
     auto* pageHead = new QFrame(this);
     pageHead->setObjectName(QStringLiteral("PageHead"));
     pageHead->setStyleSheet(QStringLiteral(
-        "QFrame#PageHead { background: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame#PageHead { background: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* headLay = new QHBoxLayout(pageHead);
     headLay->setContentsMargins(24, 16, 28, 16);
     headLay->setSpacing(14);
@@ -29,8 +29,8 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
     backBtn->setIcon(theme::makeIcon(theme::IconKind::Back));
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 18px; }"
-        "QPushButton:hover { background-color: #EFF6FF; border-color: #BFDBFE; }"));
+        "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
+        "QPushButton:hover { background-color: #FFE500; }"));
     connect(backBtn, &QPushButton::clicked, this, &PrinterDetailPage::backRequested);
 
     auto* titleCol = new QVBoxLayout();
@@ -63,12 +63,12 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
 
     auto* infoHead = new QFrame(scrollContent);
     infoHead->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame { background-color: #F5F5F0; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* infoHeadLay = new QHBoxLayout(infoHead);
     infoHeadLay->setContentsMargins(28, 10, 28, 10);
     auto* infoTitle = new QLabel(QStringLiteral("INFORMASI PERANGKAT"), infoHead);
     infoTitle->setStyleSheet(QStringLiteral(
-        "background: transparent; border: none; font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.8px;"));
+        "background: transparent; border: none; font-size: 11px; font-weight: 800; color: #0F172A; letter-spacing: 0.8px;"));
     infoHeadLay->addWidget(infoTitle);
     body->addWidget(infoHead);
 
@@ -80,12 +80,12 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
 
     auto* actionHead = new QFrame(scrollContent);
     actionHead->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame { background-color: #F5F5F0; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* actionHeadLay = new QHBoxLayout(actionHead);
     actionHeadLay->setContentsMargins(28, 10, 28, 10);
     auto* actionTitle = new QLabel(QStringLiteral("AKSI PERANGKAT"), actionHead);
     actionTitle->setStyleSheet(QStringLiteral(
-        "background: transparent; border: none; font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.8px;"));
+        "background: transparent; border: none; font-size: 11px; font-weight: 800; color: #0F172A; letter-spacing: 0.8px;"));
     actionHeadLay->addWidget(actionTitle);
     body->addWidget(actionHead);
 
@@ -102,12 +102,12 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
 
     auto* pdfHead = new QFrame(pdfSection_);
     pdfHead->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #F8FAFC; border: none; border-bottom: 1px solid #E2E8F0; }"));
+        "QFrame { background-color: #F5F5F0; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* pdfHeadLay = new QHBoxLayout(pdfHead);
     pdfHeadLay->setContentsMargins(28, 10, 28, 10);
     auto* pdfTitle = new QLabel(QStringLiteral("HASIL CETAK PDF"), pdfHead);
     pdfTitle->setStyleSheet(QStringLiteral(
-        "background: transparent; border: none; font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.8px;"));
+        "background: transparent; border: none; font-size: 11px; font-weight: 800; color: #0F172A; letter-spacing: 0.8px;"));
     pdfHeadLay->addWidget(pdfTitle);
     pdfSecLay->addWidget(pdfHead);
 
@@ -202,9 +202,9 @@ void PrinterDetailPage::rebuildContent() {
         const bool isLastCol = (c == metaCols - 1);
         auto* cell = new QFrame(this);
         cell->setStyleSheet(QStringLiteral(
-            "QFrame { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; border-right: %1; border-radius: 0px; }"
+            "QFrame { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; border-right: %1; border-radius: 0px; }"
             "QFrame QLabel { background: transparent; border: none; }")
-            .arg(isLastCol ? QStringLiteral("none") : QStringLiteral("1px solid #E2E8F0")));
+            .arg(isLastCol ? QStringLiteral("none") : QStringLiteral("2px solid #0F172A")));
         auto* cellLay = new QVBoxLayout(cell);
         cellLay->setContentsMargins(28, 16, 20, 16);
         cellLay->setSpacing(4);
@@ -227,14 +227,14 @@ void PrinterDetailPage::rebuildContent() {
         tile->setCursor(Qt::PointingHandCursor);
         tile->setStyleSheet(active
             ? QStringLiteral(
-                "QPushButton { background-color: #ECFDF5; border: none; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
-                "QPushButton:hover { background-color: #D1FAE5; }"
-                "QPushButton:pressed { background-color: #A7F3D0; }"
+                "QPushButton { background-color: #D1FAE5; border: none; border-right: 2px solid #0F172A; border-bottom: 2px solid #0F172A; border-radius: 0px; text-align: left; }"
+                "QPushButton:hover { background-color: #A7F3D0; }"
+                "QPushButton:pressed { background-color: #6EE7B7; }"
                 "QPushButton QLabel { background: transparent; border: none; }")
             : QStringLiteral(
-                "QPushButton { background-color: #FFFFFF; border: none; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
-                "QPushButton:hover { background-color: #F8FAFC; }"
-                "QPushButton:pressed { background-color: #EFF6FF; }"
+                "QPushButton { background-color: #FFFFFF; border: none; border-right: 2px solid #0F172A; border-bottom: 2px solid #0F172A; border-radius: 0px; text-align: left; }"
+                "QPushButton:hover { background-color: #FEFCE8; }"
+                "QPushButton:pressed { background-color: #FFE500; }"
                 "QPushButton QLabel { background: transparent; border: none; }"));
 
         auto* lay = new QVBoxLayout(tile);
@@ -318,14 +318,14 @@ void PrinterDetailPage::rebuildContent() {
             const bool isActiveTile = (i == 0 && installed_);
             tiles[i]->setStyleSheet(isActiveTile
                 ? QStringLiteral(
-                    "QPushButton { background-color: #ECFDF5; border: none; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
-                    "QPushButton:hover { background-color: #D1FAE5; }"
-                    "QPushButton:pressed { background-color: #A7F3D0; }"
+                    "QPushButton { background-color: #D1FAE5; border: none; border-bottom: 2px solid #0F172A; border-radius: 0px; text-align: left; }"
+                    "QPushButton:hover { background-color: #A7F3D0; }"
+                    "QPushButton:pressed { background-color: #6EE7B7; }"
                     "QPushButton QLabel { background: transparent; border: none; }")
                 : QStringLiteral(
-                    "QPushButton { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; border-radius: 0px; text-align: left; }"
-                    "QPushButton:hover { background-color: #F8FAFC; }"
-                    "QPushButton:pressed { background-color: #EFF6FF; }"
+                    "QPushButton { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; border-radius: 0px; text-align: left; }"
+                    "QPushButton:hover { background-color: #FEFCE8; }"
+                    "QPushButton:pressed { background-color: #FFE500; }"
                     "QPushButton QLabel { background: transparent; border: none; }"));
         }
         actionsGrid_->addWidget(tiles[i], r, c);

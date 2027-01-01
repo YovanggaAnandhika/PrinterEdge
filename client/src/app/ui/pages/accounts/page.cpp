@@ -26,7 +26,7 @@ AccountsPage::AccountsPage(printedge::services::auth::AuthService* authService, 
 
     auto* actionBar = new QFrame(listPage);
     actionBar->setObjectName(QStringLiteral("ActionBar"));
-    actionBar->setStyleSheet(QStringLiteral("QFrame#ActionBar { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    actionBar->setStyleSheet(QStringLiteral("QFrame#ActionBar { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* topLay = new QHBoxLayout(actionBar);
     topLay->setContentsMargins(28, 14, 28, 14);
     topLay->setSpacing(10);
@@ -98,7 +98,7 @@ void AccountsPage::refresh() {
 
     if (!authService_->isAdmin()) {
         auto* row = new QFrame(this);
-        row->setStyleSheet(QStringLiteral("background: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        row->setStyleSheet(QStringLiteral("background: #FFFFFF; border-bottom: 2px solid #0F172A;"));
         auto* lay = new QHBoxLayout(row);
         lay->setContentsMargins(28, 20, 28, 20);
         auto* lbl = new QLabel(QStringLiteral("Akses Admin diperlukan."), row);
@@ -128,9 +128,10 @@ void AccountsPage::refresh() {
         connect(rowFrame, &QWidget::customContextMenuRequested, this, [this, rowFrame, acc](const QPoint& pos) {
             QMenu menu(this);
             menu.setStyleSheet(QStringLiteral(
-                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 0px; padding: 0px; }"
-                "QMenu::item { padding: 10px 20px; color: #0F172A; }"
-                "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+                "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
+                "QMenu::item { padding: 10px 20px; color: #0F172A; font-weight: 700; }"
+                "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+                "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
             menu.addAction(QStringLiteral("Edit Akun"), this, [this, acc]() {
                 openForm(acc.username, acc.isAdmin, true);
             });
@@ -148,8 +149,8 @@ void AccountsPage::refresh() {
             menu.exec(rowFrame->mapToGlobal(pos));
         });
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame#AccountRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame#AccountRow:hover { background-color: #F8FAFC; }"));
+            "QFrame#AccountRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
+            "QFrame#AccountRow:hover { background-color: #FEFCE8; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 14, 28, 14);

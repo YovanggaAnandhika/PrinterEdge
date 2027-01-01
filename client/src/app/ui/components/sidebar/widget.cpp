@@ -17,7 +17,7 @@ SidebarWidget::SidebarWidget(QWidget* parent) : QFrame(parent) {
     brandBox->setObjectName(QStringLiteral("BrandBox"));
     brandBox->setFixedHeight(64);
     brandBox->setStyleSheet(QStringLiteral(
-        "QFrame#BrandBox { border: none; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }"));
+        "QFrame#BrandBox { border: none; border-bottom: 2px solid #0F172A; background: #FFE500; }"));
     auto* brandLay = new QVBoxLayout(brandBox);
     brandLay->setContentsMargins(16, 0, 16, 0);
     brandLay->setAlignment(Qt::AlignVCenter);
@@ -37,8 +37,8 @@ SidebarWidget::SidebarWidget(QWidget* parent) : QFrame(parent) {
     auto addGroupTitle = [&](const QString& text) {
         auto* lbl = new QLabel(text.toUpper(), this);
         lbl->setStyleSheet(QStringLiteral(
-            "font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 0.8px; "
-            "padding: 14px 18px 6px 18px; border-bottom: 1px solid #F1F5F9;"));
+            "font-size: 10px; font-weight: 800; color: #0F172A; letter-spacing: 0.8px; "
+            "background-color: #F5F5F0; padding: 10px 18px 8px 18px; border-bottom: 2px solid #0F172A;"));
         sideLay->addWidget(lbl);
         textWidgets_.append(lbl);
     };

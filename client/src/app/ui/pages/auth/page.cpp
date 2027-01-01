@@ -169,9 +169,9 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     usernameEdit_->setAlignment(Qt::AlignCenter);
     usernameEdit_->setPlaceholderText(QStringLiteral("Username"));
     usernameEdit_->setStyleSheet(QStringLiteral(
-        "QLineEdit { background-color: #F1F5F9; border: 1.5px solid #E2E8F0; border-radius: 14px; "
-        "font-size: 15px; font-weight: 500; color: #0F172A; padding: 0 16px; }"
-        "QLineEdit:focus { background-color: #FFFFFF; border: 1.5px solid #2563EB; }"));
+        "QLineEdit { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; "
+        "font-size: 15px; font-weight: 700; color: #0F172A; padding: 0 16px; }"
+        "QLineEdit:focus { background-color: #FEFCE8; border: 2px solid #0F172A; }"));
 
     userErrorLabel_ = new QLabel(userStep);
     userErrorLabel_->setAlignment(Qt::AlignCenter);
@@ -181,9 +181,9 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     auto* uNextBtn = new QPushButton(userStep);
     uNextBtn->setFixedSize(46, 46);
     uNextBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #2563EB; border: none; border-radius: 23px; }"
-        "QPushButton:hover { background-color: #1D4ED8; }"));
-    uNextBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
+        "QPushButton { background-color: #FFE500; border: 2px solid #0F172A; border-radius: 0px; }"
+        "QPushButton:hover { background-color: #FACC15; }"));
+    uNextBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#0F172A"))));
     uNextBtn->setIconSize(QSize(18, 18));
     uNextBtn->setToolTip(QStringLiteral("Lanjut ke PIN"));
     connect(uNextBtn, &QPushButton::clicked, this, &AuthPage::goToPinStep);
@@ -267,9 +267,9 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
         box->setEchoMode(QLineEdit::Password);
         box->setValidator(digitVal);
         box->setStyleSheet(QStringLiteral(
-            "QLineEdit { background-color: #F1F5F9; border: 1.5px solid #E2E8F0; border-radius: 14px; "
-            "font-size: 20px; font-weight: 700; color: #0F172A; }"
-            "QLineEdit:focus { background-color: #FFFFFF; border: 1.5px solid #2563EB; }"));
+            "QLineEdit { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; "
+            "font-size: 20px; font-weight: 900; color: #0F172A; }"
+            "QLineEdit:focus { background-color: #FFE500; border: 2px solid #0F172A; }"));
         box->installEventFilter(this);
 
         connect(box, &QLineEdit::textEdited, this, [this, i](const QString& txt) {
@@ -429,8 +429,8 @@ void AuthPage::rebuildServerCards() {
         rowFrame->setProperty("endpoint", endpoint);
         rowFrame->installEventFilter(this);
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame#ServerRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame#ServerRow:hover { background-color: #F8FAFC; }"));
+            "QFrame#ServerRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
+            "QFrame#ServerRow:hover { background-color: #FEFCE8; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 16, 28, 16);

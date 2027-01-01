@@ -57,11 +57,11 @@ TrayWindow::TrayWindow(QWidget* parent)
     root->setSpacing(0);
 
     auto* splitter = new QSplitter(Qt::Horizontal, shell);
-    splitter->setHandleWidth(3);
+    splitter->setHandleWidth(2);
     splitter->setChildrenCollapsible(false);
     splitter->setStyleSheet(QStringLiteral(
-        "QSplitter::handle { background-color: #E2E8F0; }"
-        "QSplitter::handle:hover { background-color: #94A3B8; }"));
+        "QSplitter::handle { background-color: #0F172A; }"
+        "QSplitter::handle:hover { background-color: #2563EB; }"));
 
     sidebar_ = new components::SidebarWidget(splitter);
 
@@ -96,13 +96,13 @@ TrayWindow::TrayWindow(QWidget* parent)
     userInfoCol->addWidget(headerRoleLabel_);
 
     avatarBtn_ = new QPushButton(QStringLiteral("U"), globalHeader);
-    avatarBtn_->setFixedSize(34, 34);
+    avatarBtn_->setFixedSize(36, 36);
     avatarBtn_->setCursor(Qt::PointingHandCursor);
     avatarBtn_->setToolTip(QStringLiteral("Profil"));
     avatarBtn_->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; "
-        "border-radius: 17px; font-size: 13px; font-weight: 700; }"
-        "QPushButton:hover { background-color: #DBEAFE; }"));
+        "QPushButton { background-color: #FFE500; color: #0F172A; border: 2px solid #0F172A; "
+        "border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #FACC15; }"));
     connect(avatarBtn_, &QPushButton::clicked, this, &TrayWindow::onProfileAnchorClicked);
 
     ghLay->addWidget(breadcrumbLabel_);
@@ -284,8 +284,8 @@ void TrayWindow::showBanner(const QString& message, bool isError) {
         return;
     }
     feedbackBanner_->setStyleSheet(isError
-        ? QStringLiteral("background-color: #FEF2F2; color: #DC2626; font-size: 12px; font-weight: 500; border-bottom: 1px solid #FECACA;")
-        : QStringLiteral("background-color: #ECFDF5; color: #047857; font-size: 12px; font-weight: 500; border-bottom: 1px solid #A7F3D0;"));
+        ? QStringLiteral("background-color: #FEE2E2; color: #991B1B; font-size: 12px; font-weight: 700; border-bottom: 2px solid #0F172A;")
+        : QStringLiteral("background-color: #D1FAE5; color: #065F46; font-size: 12px; font-weight: 700; border-bottom: 2px solid #0F172A;"));
     feedbackBanner_->setText(message);
     feedbackBanner_->setVisible(true);
 }
@@ -333,10 +333,10 @@ void TrayWindow::switchPage(int index) {
 void TrayWindow::onProfileAnchorClicked() {
     QMenu menu(this);
     menu.setStyleSheet(QStringLiteral(
-        "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 0px; padding: 0px; }"
-        "QMenu::item { padding: 10px 20px 10px 14px; border-radius: 0px; color: #0F172A; font-size: 13px; }"
-        "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"
-        "QMenu::separator { height: 1px; background-color: #E2E8F0; margin: 0px; }"));
+        "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
+        "QMenu::item { padding: 10px 20px 10px 14px; border-radius: 0px; color: #0F172A; font-size: 13px; font-weight: 700; }"
+        "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+        "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
 
     menu.addAction(theme::makeIcon(theme::IconKind::Key), QStringLiteral("Profil && Ganti PIN"), this, [this]() {
         sidebar_->clearSelection();

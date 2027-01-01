@@ -18,7 +18,7 @@ PrintersPage::PrintersPage(QWidget* parent) : QWidget(parent) {
 
     auto* pageHead = new QFrame(this);
     pageHead->setObjectName(QStringLiteral("PageHead"));
-    pageHead->setStyleSheet(QStringLiteral("QFrame#PageHead { background: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"));
+    pageHead->setStyleSheet(QStringLiteral("QFrame#PageHead { background: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"));
     auto* headLay = new QVBoxLayout(pageHead);
     headLay->setContentsMargins(28, 16, 28, 14);
     headLay->setSpacing(2);
@@ -81,7 +81,7 @@ void PrintersPage::rebuildCards() {
 
     if (printers_.isEmpty()) {
         auto* emptyRow = new QFrame(this);
-        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0;"));
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border-bottom: 2px solid #0F172A;"));
         auto* lay = new QVBoxLayout(emptyRow);
         lay->setContentsMargins(28, 20, 28, 20);
         auto* msg = new QLabel(QStringLiteral("Tidak ada printer USB."), emptyRow);
@@ -103,9 +103,10 @@ void PrintersPage::rebuildCards() {
         connect(rowFrame, &QWidget::customContextMenuRequested, this, [this, rowFrame, p](const QPoint& pos) {
             QMenu menu(this);
             menu.setStyleSheet(QStringLiteral(
-                "QMenu { background-color: #FFFFFF; border: 1px solid #E2E8F0; padding: 4px; }"
-                "QMenu::item { padding: 8px 16px; color: #0F172A; }"
-                "QMenu::item:selected { background-color: #EFF6FF; color: #1D4ED8; }"));
+                "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
+                "QMenu::item { padding: 10px 20px; color: #0F172A; font-weight: 700; }"
+                "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+                "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
             menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit printerSelected(p); });
             menu.addSeparator();
             menu.addAction(installedPrinters_.contains(p.id)
@@ -121,8 +122,8 @@ void PrintersPage::rebuildCards() {
             menu.exec(rowFrame->mapToGlobal(pos));
         });
         rowFrame->setStyleSheet(QStringLiteral(
-            "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
-            "QFrame#PrinterRow:hover { background-color: #F8FAFC; }"
+            "QFrame#PrinterRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
+            "QFrame#PrinterRow:hover { background-color: #FEFCE8; }"
             "QFrame#PrinterRow QLabel { background: transparent; border: none; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
@@ -191,8 +192,8 @@ void PrintersPage::rebuildCards() {
         netBtn->setFixedSize(34, 34);
         if (isInstalled) {
             netBtn->setStyleSheet(QStringLiteral(
-                "QPushButton { background-color: #059669; border: none; border-radius: 8px; }"
-                "QPushButton:hover { background-color: #047857; }"));
+                "QPushButton { background-color: #10B981; border: 2px solid #0F172A; border-radius: 0px; }"
+                "QPushButton:hover { background-color: #059669; }"));
         } else {
             netBtn->setObjectName(QStringLiteral("IconBtn"));
         }
