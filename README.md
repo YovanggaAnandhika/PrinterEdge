@@ -1,4 +1,4 @@
-# PrintEdge
+# DKA PrintEdge
 
 Ubah STB bekas atau Mini PC menjadi pusat printer bersama untuk kantor, toko, maupun rumah — tanpa harus menyalakan satu komputer penuh seharian.
 
@@ -6,7 +6,7 @@ Colok printer USB ke perangkat server, buka aplikasi **PrintEdge** di laptop, da
 
 ---
 
-## Kenapa PrintEdge Dibuat?
+## Kenapa DKA PrintEdge Dibuat?
 
 Berbagi satu printer USB untuk beberapa laptop sering kali merepotkan. Biasanya satu komputer harus terus menyala sebagai perantara, atau pengaturan berbagi printer antar Windows dan macOS sering bermasalah saat jaringan berganti.
 
