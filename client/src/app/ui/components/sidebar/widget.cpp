@@ -17,7 +17,7 @@ SidebarWidget::SidebarWidget(QWidget* parent) : QFrame(parent) {
     brandBox->setObjectName(QStringLiteral("BrandBox"));
     brandBox->setFixedHeight(64);
     brandBox->setStyleSheet(QStringLiteral(
-        "QFrame#BrandBox { border: none; border-bottom: 2px solid #0F172A; background: #FFE500; }"));
+        "QFrame#BrandBox { border: none; border-bottom: 2px solid #0F172A; background: #FFFFFF; }"));
     auto* brandLay = new QVBoxLayout(brandBox);
     brandLay->setContentsMargins(16, 0, 16, 0);
     brandLay->setAlignment(Qt::AlignVCenter);

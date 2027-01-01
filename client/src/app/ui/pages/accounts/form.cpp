@@ -32,7 +32,7 @@ AccountFormPage::AccountFormPage(printedge::services::auth::AuthService* authSer
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
-        "QPushButton:hover { background-color: #FFE500; }"));
+        "QPushButton:hover { background-color: #E2E8F0; }"));
     connect(backBtn, &QPushButton::clicked, this, &AccountFormPage::backRequested);
 
     auto* fCol = new QVBoxLayout();
@@ -98,9 +98,9 @@ AccountFormPage::AccountFormPage(printedge::services::auth::AuthService* authSer
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
-        "QPushButton:hover { background-color: #FACC15; }"
-        "QPushButton:pressed { background-color: #EAB308; }"));
+        "QPushButton { background-color: #0F172A; color: #FFFFFF; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #1E293B; }"
+        "QPushButton:pressed { background-color: #334155; }"));
     connect(saveBtn, &QPushButton::clicked, this, &AccountFormPage::onSave);
     root->addWidget(saveBtn);
 }

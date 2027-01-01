@@ -30,7 +30,7 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
-        "QPushButton:hover { background-color: #FFE500; }"));
+        "QPushButton:hover { background-color: #E2E8F0; }"));
     connect(backBtn, &QPushButton::clicked, this, &PrinterDetailPage::backRequested);
 
     auto* titleCol = new QVBoxLayout();
@@ -233,8 +233,8 @@ void PrinterDetailPage::rebuildContent() {
                 "QPushButton QLabel { background: transparent; border: none; }")
             : QStringLiteral(
                 "QPushButton { background-color: #FFFFFF; border: none; border-right: 2px solid #0F172A; border-bottom: 2px solid #0F172A; border-radius: 0px; text-align: left; }"
-                "QPushButton:hover { background-color: #FEFCE8; }"
-                "QPushButton:pressed { background-color: #FFE500; }"
+                "QPushButton:hover { background-color: #F1F5F9; }"
+                "QPushButton:pressed { background-color: #E2E8F0; }"
                 "QPushButton QLabel { background: transparent; border: none; }"));
 
         auto* lay = new QVBoxLayout(tile);
@@ -324,8 +324,8 @@ void PrinterDetailPage::rebuildContent() {
                     "QPushButton QLabel { background: transparent; border: none; }")
                 : QStringLiteral(
                     "QPushButton { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; border-radius: 0px; text-align: left; }"
-                    "QPushButton:hover { background-color: #FEFCE8; }"
-                    "QPushButton:pressed { background-color: #FFE500; }"
+                    "QPushButton:hover { background-color: #F1F5F9; }"
+                    "QPushButton:pressed { background-color: #E2E8F0; }"
                     "QPushButton QLabel { background: transparent; border: none; }"));
         }
         actionsGrid_->addWidget(tiles[i], r, c);

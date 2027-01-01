@@ -49,7 +49,7 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     avatarLbl_->setFixedSize(48, 48);
     avatarLbl_->setAlignment(Qt::AlignCenter);
     avatarLbl_->setStyleSheet(QStringLiteral(
-        "background-color: #FFE500; color: #0F172A; border: 2px solid #0F172A; border-radius: 0px; font-size: 18px; font-weight: 900;"));
+        "background-color: #0F172A; color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; font-size: 18px; font-weight: 900;"));
 
     auto* infoCol = new QVBoxLayout();
     infoCol->setSpacing(2);
@@ -109,9 +109,9 @@ ProfilePage::ProfilePage(printedge::services::auth::AuthService* authService, QW
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
-        "QPushButton:hover { background-color: #FACC15; }"
-        "QPushButton:pressed { background-color: #EAB308; }"));
+        "QPushButton { background-color: #0F172A; color: #FFFFFF; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #1E293B; }"
+        "QPushButton:pressed { background-color: #334155; }"));
     connect(saveBtn, &QPushButton::clicked, this, &ProfilePage::onSavePin);
     bodyLay->addWidget(saveBtn);
 

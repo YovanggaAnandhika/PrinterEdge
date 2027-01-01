@@ -171,7 +171,7 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     usernameEdit_->setStyleSheet(QStringLiteral(
         "QLineEdit { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; "
         "font-size: 15px; font-weight: 700; color: #0F172A; padding: 0 16px; }"
-        "QLineEdit:focus { background-color: #FEFCE8; border: 2px solid #0F172A; }"));
+        "QLineEdit:focus { background-color: #F8FAFC; border: 2px solid #0F172A; }"));
 
     userErrorLabel_ = new QLabel(userStep);
     userErrorLabel_->setAlignment(Qt::AlignCenter);
@@ -181,9 +181,9 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
     auto* uNextBtn = new QPushButton(userStep);
     uNextBtn->setFixedSize(46, 46);
     uNextBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFE500; border: 2px solid #0F172A; border-radius: 0px; }"
-        "QPushButton:hover { background-color: #FACC15; }"));
-    uNextBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#0F172A"))));
+        "QPushButton { background-color: #0F172A; border: 2px solid #0F172A; border-radius: 0px; }"
+        "QPushButton:hover { background-color: #1E293B; }"));
+    uNextBtn->setIcon(theme::makeIcon(theme::IconKind::Connect, QColor(QStringLiteral("#FFFFFF"))));
     uNextBtn->setIconSize(QSize(18, 18));
     uNextBtn->setToolTip(QStringLiteral("Lanjut ke PIN"));
     connect(uNextBtn, &QPushButton::clicked, this, &AuthPage::goToPinStep);
@@ -269,7 +269,7 @@ AuthPage::AuthPage(QWidget* parent) : QWidget(parent) {
         box->setStyleSheet(QStringLiteral(
             "QLineEdit { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; "
             "font-size: 20px; font-weight: 900; color: #0F172A; }"
-            "QLineEdit:focus { background-color: #FFE500; border: 2px solid #0F172A; }"));
+            "QLineEdit:focus { background-color: #E2E8F0; border: 2px solid #0F172A; }"));
         box->installEventFilter(this);
 
         connect(box, &QLineEdit::textEdited, this, [this, i](const QString& txt) {
@@ -430,7 +430,7 @@ void AuthPage::rebuildServerCards() {
         rowFrame->installEventFilter(this);
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#ServerRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
-            "QFrame#ServerRow:hover { background-color: #FEFCE8; }"));
+            "QFrame#ServerRow:hover { background-color: #F8FAFC; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 16, 28, 16);

@@ -100,7 +100,7 @@ void ConfigRulesTab::rebuild() {
         rowFrame->setContextMenuPolicy(Qt::CustomContextMenu);
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#RuleRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
-            "QFrame#RuleRow:hover { background-color: #FEFCE8; }"
+            "QFrame#RuleRow:hover { background-color: #F8FAFC; }"
             "QFrame#RuleRow QLabel { background: transparent; border: none; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
@@ -136,7 +136,7 @@ void ConfigRulesTab::rebuild() {
             menu.setStyleSheet(QStringLiteral(
                 "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
                 "QMenu::item { padding: 10px 20px; color: #0F172A; font-weight: 700; }"
-                "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+                "QMenu::item:selected { background-color: #0F172A; color: #FFFFFF; }"
                 "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
             menu.addAction(QStringLiteral("Lihat Detail Printer"), this, [this, p]() { emit viewPrinterRequested(p); });
             menu.addAction(QStringLiteral("Edit Aturan Printer"), this, [this, p]() { emit editRuleRequested(p); });
@@ -190,7 +190,7 @@ RuleEditPage::RuleEditPage(QWidget* parent) : QWidget(parent) {
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
-        "QPushButton:hover { background-color: #FFE500; }"));
+        "QPushButton:hover { background-color: #E2E8F0; }"));
     connect(backBtn, &QPushButton::clicked, this, &RuleEditPage::backRequested);
 
     auto* titleCol = new QVBoxLayout();
@@ -245,8 +245,8 @@ RuleEditPage::RuleEditPage(QWidget* parent) : QWidget(parent) {
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
-        "QPushButton:hover { background-color: #FACC15; }"));
+        "QPushButton { background-color: #0F172A; color: #FFFFFF; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #1E293B; }"));
     connect(saveBtn, &QPushButton::clicked, this, &RuleEditPage::saveRequested);
     lay->addWidget(saveBtn);
 }

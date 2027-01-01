@@ -100,9 +100,9 @@ TrayWindow::TrayWindow(QWidget* parent)
     avatarBtn_->setCursor(Qt::PointingHandCursor);
     avatarBtn_->setToolTip(QStringLiteral("Profil"));
     avatarBtn_->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFE500; color: #0F172A; border: 2px solid #0F172A; "
+        "QPushButton { background-color: #0F172A; color: #FFFFFF; border: 2px solid #0F172A; "
         "border-radius: 0px; font-size: 14px; font-weight: 900; }"
-        "QPushButton:hover { background-color: #FACC15; }"));
+        "QPushButton:hover { background-color: #1E293B; }"));
     connect(avatarBtn_, &QPushButton::clicked, this, &TrayWindow::onProfileAnchorClicked);
 
     ghLay->addWidget(breadcrumbLabel_);
@@ -335,7 +335,7 @@ void TrayWindow::onProfileAnchorClicked() {
     menu.setStyleSheet(QStringLiteral(
         "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
         "QMenu::item { padding: 10px 20px 10px 14px; border-radius: 0px; color: #0F172A; font-size: 13px; font-weight: 700; }"
-        "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+        "QMenu::item:selected { background-color: #0F172A; color: #FFFFFF; }"
         "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
 
     menu.addAction(theme::makeIcon(theme::IconKind::Key), QStringLiteral("Profil && Ganti PIN"), this, [this]() {

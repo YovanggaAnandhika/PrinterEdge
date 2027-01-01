@@ -25,7 +25,7 @@ ManualServerStep::ManualServerStep(QWidget* parent) : QWidget(parent) {
     backBtn->setIconSize(QSize(16, 16));
     backBtn->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; }"
-        "QPushButton:hover { background-color: #FFE500; }"));
+        "QPushButton:hover { background-color: #E2E8F0; }"));
     connect(backBtn, &QPushButton::clicked, this, &ManualServerStep::backRequested);
     topLay->addWidget(backBtn);
     topLay->addStretch();
@@ -50,7 +50,7 @@ ManualServerStep::ManualServerStep(QWidget* parent) : QWidget(parent) {
     endpointEdit_->setPlaceholderText(QStringLiteral("127.0.0.1:50051"));
     endpointEdit_->setStyleSheet(QStringLiteral(
         "QLineEdit { background: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; font-size: 15px; font-weight: 700; color: #0F172A; }"
-        "QLineEdit:focus { background: #FEFCE8; border: 2px solid #0F172A; }"));
+        "QLineEdit:focus { background: #F8FAFC; border: 2px solid #0F172A; }"));
     connect(endpointEdit_, &QLineEdit::returnPressed, this, &ManualServerStep::submit);
 
     center->addWidget(title);
@@ -64,8 +64,8 @@ ManualServerStep::ManualServerStep(QWidget* parent) : QWidget(parent) {
     saveBtn->setMinimumHeight(48);
     saveBtn->setCursor(Qt::PointingHandCursor);
     saveBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFE500; color: #0F172A; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
-        "QPushButton:hover { background-color: #FACC15; }"));
+        "QPushButton { background-color: #0F172A; color: #FFFFFF; border: none; border-top: 2px solid #0F172A; border-radius: 0px; font-size: 14px; font-weight: 900; }"
+        "QPushButton:hover { background-color: #1E293B; }"));
     connect(saveBtn, &QPushButton::clicked, this, &ManualServerStep::submit);
     root->addWidget(saveBtn);
 }

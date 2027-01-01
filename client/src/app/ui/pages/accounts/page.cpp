@@ -130,7 +130,7 @@ void AccountsPage::refresh() {
             menu.setStyleSheet(QStringLiteral(
                 "QMenu { background-color: #FFFFFF; border: 2px solid #0F172A; border-radius: 0px; padding: 0px; }"
                 "QMenu::item { padding: 10px 20px; color: #0F172A; font-weight: 700; }"
-                "QMenu::item:selected { background-color: #FFE500; color: #0F172A; }"
+                "QMenu::item:selected { background-color: #0F172A; color: #FFFFFF; }"
                 "QMenu::separator { height: 2px; background-color: #0F172A; margin: 0px; }"));
             menu.addAction(QStringLiteral("Edit Akun"), this, [this, acc]() {
                 openForm(acc.username, acc.isAdmin, true);
@@ -150,7 +150,7 @@ void AccountsPage::refresh() {
         });
         rowFrame->setStyleSheet(QStringLiteral(
             "QFrame#AccountRow { background-color: #FFFFFF; border: none; border-bottom: 2px solid #0F172A; }"
-            "QFrame#AccountRow:hover { background-color: #FEFCE8; }"));
+            "QFrame#AccountRow:hover { background-color: #F8FAFC; }"));
 
         auto* row = new QHBoxLayout(rowFrame);
         row->setContentsMargins(28, 14, 28, 14);

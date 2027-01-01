@@ -49,10 +49,10 @@ inline QString appStyleSheet() {
             color: #0F172A;
         }
         QPushButton#NavBtn:hover {
-            background-color: #FEF9C3;
+            background-color: #F1F5F9;
         }
         QPushButton#NavBtn:checked {
-            background-color: #FFE500;
+            background-color: #E2E8F0;
             border-left: 6px solid #0F172A;
         }
         QPushButton#NavBtn:disabled {
@@ -84,8 +84,8 @@ inline QString appStyleSheet() {
             border-radius: 0px;
         }
         QLabel#Avatar {
-            background-color: #FFE500;
-            color: #0F172A;
+            background-color: #0F172A;
+            color: #FFFFFF;
             border: 2px solid #0F172A;
             border-radius: 0px;
             font-size: 13px;
@@ -110,11 +110,11 @@ inline QString appStyleSheet() {
             padding: 8px 12px;
             color: #0F172A;
             font-weight: 600;
-            selection-background-color: #FFE500;
-            selection-color: #0F172A;
+            selection-background-color: #0F172A;
+            selection-color: #FFFFFF;
         }
         QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
-            background-color: #FEFCE8;
+            background-color: #F8FAFC;
             border: 2px solid #0F172A;
         }
         QComboBox::drop-down {
@@ -126,24 +126,24 @@ inline QString appStyleSheet() {
             background-color: #FFFFFF;
             color: #0F172A;
             border: 2px solid #0F172A;
-            selection-background-color: #FFE500;
-            selection-color: #0F172A;
+            selection-background-color: #0F172A;
+            selection-color: #FFFFFF;
         }
 
         /* Brutalist Buttons */
         QPushButton#PrimaryBtn {
-            background-color: #FFE500;
-            color: #0F172A;
+            background-color: #0F172A;
+            color: #FFFFFF;
             border: 2px solid #0F172A;
             border-radius: 0px;
             padding: 8px 16px;
             font-weight: 800;
         }
         QPushButton#PrimaryBtn:hover {
-            background-color: #FACC15;
+            background-color: #1E293B;
         }
         QPushButton#PrimaryBtn:pressed {
-            background-color: #EAB308;
+            background-color: #334155;
         }
         QPushButton#SecondaryBtn {
             background-color: #FFFFFF;
@@ -154,7 +154,8 @@ inline QString appStyleSheet() {
             font-weight: 700;
         }
         QPushButton#SecondaryBtn:hover {
-            background-color: #FFE500;
+            background-color: #0F172A;
+            color: #FFFFFF;
         }
         QPushButton#DangerBtn {
             background-color: #FEE2E2;
@@ -186,7 +187,7 @@ inline QString appStyleSheet() {
             max-height: 34px;
         }
         QPushButton#IconBtn:hover {
-            background-color: #FFE500;
+            background-color: #E2E8F0;
         }
         QPushButton#IconDangerBtn {
             background-color: #FEE2E2;
@@ -224,12 +225,12 @@ inline QString appStyleSheet() {
             font-weight: 700;
         }
         QTabBar::tab:hover {
-            background-color: #FEF9C3;
+            background-color: #E2E8F0;
             color: #0F172A;
         }
         QTabBar::tab:selected {
-            background-color: #FFE500;
-            color: #0F172A;
+            background-color: #0F172A;
+            color: #FFFFFF;
             font-weight: 900;
         }
     )");
