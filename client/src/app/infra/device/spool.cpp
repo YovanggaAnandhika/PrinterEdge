@@ -2,6 +2,7 @@
 
 #include <QHostAddress>
 #include <QMetaObject>
+#include <QPointer>
 #include <thread>
 
 #ifndef Q_OS_WIN
@@ -78,17 +79,21 @@ bool SpoolBridge::startPort(core::grpcclient::GrpcChannel* channel,
             }
 
             auto finalized = std::make_shared<bool>(false);
-            auto finalizeStream = [sock, stream, ctx, printerId, finalized]() {
+            QPointer<QTcpSocket> safeSock(sock);
+            QPointer<SpoolBridge> self(this);
+            auto finalizeStream = [safeSock, self, stream, ctx, printerId, finalized]() {
                 if (*finalized) return;
                 *finalized = true;
 
-                const QByteArray tail = sock->readAll();
-                if (!tail.isEmpty()) {
-                    printedge::printer::PrintChunk chunk;
-                    chunk.set_printer_id(printerId.toStdString());
-                    chunk.set_data(tail.constData(), static_cast<size_t>(tail.size()));
-                    chunk.set_eof(false);
-                    stream->Write(chunk);
+                if (safeSock) {
+                    const QByteArray tail = safeSock->readAll();
+                    if (!tail.isEmpty()) {
+                        printedge::printer::PrintChunk chunk;
+                        chunk.set_printer_id(printerId.toStdString());
+                        chunk.set_data(tail.constData(), static_cast<size_t>(tail.size()));
+                        chunk.set_eof(false);
+                        stream->Write(chunk);
+                    }
                 }
 
                 printedge::printer::PrintChunk eof;
@@ -97,22 +102,28 @@ bool SpoolBridge::startPort(core::grpcclient::GrpcChannel* channel,
                 stream->Write(eof);
                 stream->WritesDone();
 
-                std::thread([sock, stream, ctx]() {
+                std::thread([safeSock, self, stream, ctx]() {
                     printedge::printer::PrintStatus st;
                     while (stream->Read(&st)) {
-                        if (!st.device_reply().empty()) {
+                        if (!st.device_reply().empty() && self) {
                             const QByteArray reply(st.device_reply().data(),
                                                    static_cast<int>(st.device_reply().size()));
-                            QMetaObject::invokeMethod(sock, [sock, reply]() {
-                                if (sock->isOpen()) sock->write(reply);
+                            QMetaObject::invokeMethod(self.data(), [safeSock, reply]() {
+                                if (safeSock && safeSock->isOpen()) {
+                                    safeSock->write(reply);
+                                }
                             }, Qt::QueuedConnection);
                         }
                     }
                     stream->Finish();
-                    QMetaObject::invokeMethod(sock, [sock]() {
-                        sock->disconnectFromHost();
-                        sock->close();
-                    }, Qt::QueuedConnection);
+                    if (self) {
+                        QMetaObject::invokeMethod(self.data(), [safeSock]() {
+                            if (safeSock) {
+                                safeSock->disconnectFromHost();
+                                safeSock->close();
+                            }
+                        }, Qt::QueuedConnection);
+                    }
                 }).detach();
             };
 
