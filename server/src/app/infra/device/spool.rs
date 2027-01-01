@@ -101,14 +101,44 @@ fn write_virtual_pdf(data: &[u8]) -> Result<Vec<u8>, String> {
         .as_millis();
     let path = dir.join(format!("print_{ts}.pdf"));
 
-    let out = if data.starts_with(b"%PDF") {
-        data.to_vec()
+    if data.starts_with(b"%PDF") {
+        std::fs::write(&path, data).map_err(|e| format!("write pdf failed: {e}"))?;
+    } else if data.starts_with(b"%!PS") {
+        let ps_path = dir.join(format!("tmp_{ts}.ps"));
+        std::fs::write(&ps_path, data).map_err(|e| format!("write ps temp failed: {e}"))?;
+        let converted = convert_ps_to_pdf(&ps_path, &path);
+        let _ = std::fs::remove_file(&ps_path);
+        if !converted {
+            let out = wrap_text_as_pdf(&String::from_utf8_lossy(data));
+            std::fs::write(&path, out).map_err(|e| format!("write pdf failed: {e}"))?;
+        }
     } else {
-        wrap_text_as_pdf(&String::from_utf8_lossy(data))
-    };
+        let out = wrap_text_as_pdf(&String::from_utf8_lossy(data));
+        std::fs::write(&path, out).map_err(|e| format!("write pdf failed: {e}"))?;
+    }
 
-    std::fs::write(&path, out).map_err(|e| format!("write pdf failed: {e}"))?;
     Ok(format!("PDF saved: {}\n", path.display()).into_bytes())
+}
+
+fn convert_ps_to_pdf(ps_path: &std::path::Path, pdf_path: &std::path::Path) -> bool {
+    if cfg!(target_os = "macos") {
+        if let Ok(st) = std::process::Command::new("/usr/bin/pstopdf")
+            .arg(ps_path)
+            .arg("-o")
+            .arg(pdf_path)
+            .status()
+        {
+            return st.success() && pdf_path.exists();
+        }
+    }
+    if let Ok(st) = std::process::Command::new("ps2pdf")
+        .arg(ps_path)
+        .arg(pdf_path)
+        .status()
+    {
+        return st.success() && pdf_path.exists();
+    }
+    false
 }
 
 pub fn list_pdf_outputs() -> Vec<PdfFileEntry> {
