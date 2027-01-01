@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package printedge.jobs;
+
+message PrintJobInfo {
+  int64 id = 1;
+  string printer_id = 2;
+  string client_name = 3;
+  string title = 4;
+  string format = 5;
+  uint64 byte_size = 6;
+  string status = 7;
+  string error_message = 8;
+  uint64 created_at = 9;
+  uint64 updated_at = 10;
+}
+
+message ListJobsRequest {
+  string printer_id = 1;
+  uint32 limit = 2;
+}
+
+message ListJobsResponse {
+  repeated PrintJobInfo jobs = 1;
+}
+
+message WatchJobsRequest {
+  string printer_id = 1;
+}
+
+message JobEvent {
+  PrintJobInfo job = 1;
+}
+
+message JobActionRequest {
+  int64 job_id = 1;
+}
+
+message JobActionResponse {
+  bool ok = 1;
+  string message = 2;
+}
+
+message ClearCompletedRequest {
+  string printer_id = 1;
+}

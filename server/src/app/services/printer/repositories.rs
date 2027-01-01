@@ -1,21 +1,15 @@
 use super::model::PrinterDto;
-use crate::app::infra::device::{spool, UsbEvent, UsbPrinter, UsbRegistry};
-use std::collections::HashMap;
-use std::sync::Arc;
-use tokio::sync::{broadcast, Mutex, RwLock};
+use crate::app::infra::device::{UsbEvent, UsbPrinter, UsbRegistry};
+use tokio::sync::broadcast;
 
 #[derive(Clone)]
 pub struct PrinterRepository {
     registry: UsbRegistry,
-    queues: Arc<RwLock<HashMap<String, Arc<Mutex<()>>>>>,
 }
 
 impl PrinterRepository {
     pub fn new(registry: UsbRegistry) -> Self {
-        Self {
-            registry,
-            queues: Arc::new(RwLock::new(HashMap::new())),
-        }
+        Self { registry }
     }
 
     pub async fn list(&self) -> Vec<PrinterDto> {
@@ -47,19 +41,5 @@ impl PrinterRepository {
 
     pub fn subscribe(&self) -> broadcast::Receiver<UsbEvent> {
         self.registry.subscribe()
-    }
-
-    pub async fn write_and_read(&self, printer: UsbPrinter, data: Vec<u8>) -> Result<Vec<u8>, String> {
-        let lock = {
-            let mut guard = self.queues.write().await;
-            guard
-                .entry(printer.id.clone())
-                .or_insert_with(|| Arc::new(Mutex::new(())))
-                .clone()
-        };
-        let _permit = lock.lock().await;
-        tokio::task::spawn_blocking(move || spool::write_and_read(&printer, &data))
-            .await
-            .map_err(|e| format!("io task error: {e}"))?
     }
 }

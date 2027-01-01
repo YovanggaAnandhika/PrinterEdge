@@ -20,6 +20,8 @@ pub struct UsbPrinter {
     pub locked_by: Option<String>,
     pub lease_expires_at: u64,
     pub raw_port: u16,
+    pub ieee1284_id: String,
+    pub protocols: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

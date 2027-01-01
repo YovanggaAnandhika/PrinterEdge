@@ -8,6 +8,8 @@ use crate::app::services::admin::repositories::AdminConfigRepository;
 use crate::app::services::admin::services::AdminServiceImpl;
 use crate::app::services::auth::repositories::SessionRepository;
 use crate::app::services::auth::services::AuthServiceImpl;
+use crate::app::services::jobs::repositories::JobRepository;
+use crate::app::services::jobs::services::JobServiceImpl;
 use crate::app::services::logs::repositories::LogRepository;
 use crate::app::services::logs::services::LogServiceImpl;
 use crate::app::services::printer::repositories::PrinterRepository;
@@ -40,8 +42,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let usb_registry = UsbRegistry::new(pool.clone());
     let auth_service = AuthServiceImpl::new(SessionRepository::new(pool.clone()));
     let log_service = LogServiceImpl::new(LogRepository::new(pool.clone()));
+    let job_service = JobServiceImpl::new(
+        JobRepository::new(pool.clone()),
+        usb_registry.clone(),
+        log_service.clone(),
+    );
     let printer_service =
-        PrinterServiceImpl::new(PrinterRepository::new(usb_registry.clone()), log_service.clone());
+        PrinterServiceImpl::new(PrinterRepository::new(usb_registry.clone()));
     let usb_service = UsbServiceImpl::new(UsbLockRepository::new(usb_registry.clone(), pool.clone()));
     let admin_repo = AdminConfigRepository::new(pool, usb_registry.clone());
     let server_name = admin_repo.get_config().await.server_name;
@@ -82,6 +89,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             usb_service,
             admin_service,
             log_service,
+            job_service,
         ) => {
             if let Some(broadcaster) = &mdns {
                 broadcaster.shutdown();

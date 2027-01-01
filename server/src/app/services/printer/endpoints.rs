@@ -11,6 +11,7 @@ use crate::app::infra::transport::pb::printer::{
 };
 use crate::app::services::auth::model::Role;
 use crate::app::services::auth::services::AuthServiceImpl;
+use crate::app::services::jobs::services::JobServiceImpl;
 use std::pin::Pin;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -20,6 +21,7 @@ use tonic::{Request, Response, Status, Streaming};
 pub struct PrinterGrpc {
     pub auth: AuthServiceImpl,
     pub service: PrinterServiceImpl,
+    pub jobs: JobServiceImpl,
 }
 
 #[tonic::async_trait]
@@ -70,20 +72,18 @@ impl PrinterService for PrinterGrpc {
     ) -> Result<Response<Self::PrintStreamStream>, Status> {
         let session = self.auth.authorize(req.metadata(), Role::User).await?;
         let mut inbound = req.into_inner();
-        let service = self.service.clone();
+        let jobs = self.jobs.clone();
         let (tx, rx) = mpsc::channel(32);
 
         tokio::spawn(async move {
             let mut total_written: u64 = 0;
             let mut last_printer_id = String::new();
-            let mut final_status = "ok".to_string();
             let mut job_buf: Vec<u8> = Vec::new();
 
             while let Some(chunk_res) = inbound.next().await {
                 let chunk = match chunk_res {
                     Ok(c) => c,
                     Err(e) => {
-                        final_status = "stream_error".to_string();
                         let _ = tx.send(Err(e)).await;
                         break;
                     }
@@ -99,8 +99,11 @@ impl PrinterService for PrinterGrpc {
 
             if !last_printer_id.is_empty() && !job_buf.is_empty() {
                 let len = job_buf.len() as u64;
-                match service.write_chunk(&last_printer_id, job_buf).await {
-                    Ok(reply) => {
+                match jobs
+                    .submit_and_run(&last_printer_id, &session.client_name, job_buf)
+                    .await
+                {
+                    Ok((_job, reply)) => {
                         total_written = len;
                         let _ = tx
                             .send(Ok(PrintStatus {
@@ -113,7 +116,6 @@ impl PrinterService for PrinterGrpc {
                             .await;
                     }
                     Err(err) => {
-                        final_status = format!("error: {err}");
                         let _ = tx
                             .send(Ok(PrintStatus {
                                 printer_id: last_printer_id.clone(),
@@ -125,12 +127,6 @@ impl PrinterService for PrinterGrpc {
                             .await;
                     }
                 }
-            }
-
-            if !last_printer_id.is_empty() {
-                service
-                    .record_log(&last_printer_id, &session.client_name, total_written, &final_status)
-                    .await;
             }
         });
 
@@ -206,5 +202,7 @@ fn to_pb(dto: PrinterDto) -> PrinterInfo {
         locked: p.locked_by.is_some(),
         locked_by: p.locked_by.unwrap_or_default(),
         raw_port: p.raw_port as u32,
+        ieee1284_id: p.ieee1284_id,
+        protocols: p.protocols,
     }
 }

@@ -103,6 +103,8 @@ fn to_printer(dev: &DeviceInfo, index: u16) -> Option<UsbPrinter> {
         format!("{vid:04x}:{pid:04x}:{serial}")
     };
 
+    let caps = crate::app::infra::protocol::detect_capabilities(dev);
+
     Some(UsbPrinter {
         id,
         vendor_id: vid,
@@ -114,6 +116,8 @@ fn to_printer(dev: &DeviceInfo, index: u16) -> Option<UsbPrinter> {
         locked_by: None,
         lease_expires_at: 0,
         raw_port: 9100 + index,
+        ieee1284_id: caps.ieee1284_id,
+        protocols: caps.protocols,
     })
 }
 
@@ -151,6 +155,7 @@ fn resolve_sysfs_bus_id(_bus_num: u8, _dev_num: u8) -> Option<String> {
 }
 
 fn default_pdf_printer() -> UsbPrinter {
+    let caps = crate::app::infra::protocol::virtual_pdf_capabilities();
     UsbPrinter {
         id: "virtual:pdf:001".to_string(),
         vendor_id: 0x0000,
@@ -162,5 +167,7 @@ fn default_pdf_printer() -> UsbPrinter {
         locked_by: None,
         lease_expires_at: 0,
         raw_port: 9199,
+        ieee1284_id: caps.ieee1284_id,
+        protocols: caps.protocols,
     }
 }

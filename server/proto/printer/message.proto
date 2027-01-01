@@ -28,6 +28,8 @@ message PrinterInfo {
   bool locked = 10;
   string locked_by = 11;
   uint32 raw_port = 12;
+  string ieee1284_id = 13;
+  repeated string protocols = 14;
 }
 
 message ListPrintersRequest {}

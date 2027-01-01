@@ -20,8 +20,14 @@ pub struct PdfFileEntry {
 }
 
 pub fn write_and_read(printer: &UsbPrinter, data: &[u8]) -> Result<Vec<u8>, String> {
+    let (_fmt, normalized) = crate::app::infra::protocol::render::normalize_for_printer(
+        printer.id == "virtual:pdf:001",
+        &printer.protocols,
+        data,
+    );
+
     if printer.id == "virtual:pdf:001" {
-        return write_virtual_pdf(data);
+        return write_virtual_pdf(&normalized);
     }
 
     let dev_info = nusb::list_devices()
@@ -38,8 +44,8 @@ pub fn write_and_read(printer: &UsbPrinter, data: &[u8]) -> Result<Vec<u8>, Stri
         .claim_interface(iface_num)
         .map_err(|e| format!("claim interface {iface_num} failed: {e}"))?;
 
-    if !data.is_empty() {
-        let fut = iface.bulk_out(out_ep, data.to_vec());
+    if !normalized.is_empty() {
+        let fut = iface.bulk_out(out_ep, normalized);
         let completion = futures_lite::future::block_on(fut);
         completion
             .status
@@ -92,7 +98,7 @@ fn find_printer_endpoints(device: &nusb::Device) -> Result<(u8, u8, Option<u8>),
     Err("no bulk-out printer endpoint found".to_string())
 }
 
-fn write_virtual_pdf(data: &[u8]) -> Result<Vec<u8>, String> {
+fn write_virtual_pdf(pdf_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let dir = std::path::Path::new("pdfs");
     std::fs::create_dir_all(dir).map_err(|e| format!("create pdfs dir failed: {e}"))?;
     let ts = std::time::SystemTime::now()
@@ -100,45 +106,8 @@ fn write_virtual_pdf(data: &[u8]) -> Result<Vec<u8>, String> {
         .unwrap_or_default()
         .as_millis();
     let path = dir.join(format!("print_{ts}.pdf"));
-
-    if data.starts_with(b"%PDF") {
-        std::fs::write(&path, data).map_err(|e| format!("write pdf failed: {e}"))?;
-    } else if data.starts_with(b"%!PS") {
-        let ps_path = dir.join(format!("tmp_{ts}.ps"));
-        std::fs::write(&ps_path, data).map_err(|e| format!("write ps temp failed: {e}"))?;
-        let converted = convert_ps_to_pdf(&ps_path, &path);
-        let _ = std::fs::remove_file(&ps_path);
-        if !converted {
-            let out = wrap_text_as_pdf(&String::from_utf8_lossy(data));
-            std::fs::write(&path, out).map_err(|e| format!("write pdf failed: {e}"))?;
-        }
-    } else {
-        let out = wrap_text_as_pdf(&String::from_utf8_lossy(data));
-        std::fs::write(&path, out).map_err(|e| format!("write pdf failed: {e}"))?;
-    }
-
+    std::fs::write(&path, pdf_bytes).map_err(|e| format!("write pdf failed: {e}"))?;
     Ok(format!("PDF saved: {}\n", path.display()).into_bytes())
-}
-
-fn convert_ps_to_pdf(ps_path: &std::path::Path, pdf_path: &std::path::Path) -> bool {
-    if cfg!(target_os = "macos") {
-        if let Ok(st) = std::process::Command::new("/usr/bin/pstopdf")
-            .arg(ps_path)
-            .arg("-o")
-            .arg(pdf_path)
-            .status()
-        {
-            return st.success() && pdf_path.exists();
-        }
-    }
-    if let Ok(st) = std::process::Command::new("ps2pdf")
-        .arg(ps_path)
-        .arg(pdf_path)
-        .status()
-    {
-        return st.success() && pdf_path.exists();
-    }
-    false
 }
 
 pub fn list_pdf_outputs() -> Vec<PdfFileEntry> {
@@ -273,40 +242,4 @@ pub fn query_hardware_status(printer: &UsbPrinter) -> HardwareStatus {
             summary: "Terhubung (Status standar)".to_string(),
         }
     }
-}
-
-fn wrap_text_as_pdf(text: &str) -> Vec<u8> {
-    let mut stream = String::from("BT\n/F1 12 Tf\n50 750 Td\n16 TL\n");
-    for line in text.lines().take(40) {
-        let escaped = line
-            .replace('\\', "\\\\")
-            .replace('(', "\\(")
-            .replace(')', "\\)");
-        stream.push_str(&format!("({escaped}) Tj T*\n"));
-    }
-    stream.push_str("ET\n");
-
-    let mut pdf = String::from("%PDF-1.4\n");
-    let mut offsets = Vec::new();
-    let objs = [
-        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n".to_string(),
-        "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n".to_string(),
-        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n".to_string(),
-        format!("4 0 obj\n<< /Length {} >>\nstream\n{}endstream\nendobj\n", stream.len(), stream),
-        "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n".to_string(),
-    ];
-    for obj in &objs {
-        offsets.push(pdf.len());
-        pdf.push_str(obj);
-    }
-    let xref_pos = pdf.len();
-    pdf.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1));
-    for off in offsets {
-        pdf.push_str(&format!("{off:010} 00000 n \n"));
-    }
-    pdf.push_str(&format!(
-        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n",
-        objs.len() + 1
-    ));
-    pdf.into_bytes()
 }

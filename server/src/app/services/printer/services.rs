@@ -1,18 +1,16 @@
 use super::model::{PrinterDto, PrinterEventDto};
 use super::repositories::PrinterRepository;
 use crate::app::infra::device::EventKind;
-use crate::app::services::logs::services::LogServiceImpl;
 use tokio::sync::mpsc;
 
 #[derive(Clone)]
 pub struct PrinterServiceImpl {
     repo: PrinterRepository,
-    logs: LogServiceImpl,
 }
 
 impl PrinterServiceImpl {
-    pub fn new(repo: PrinterRepository, logs: LogServiceImpl) -> Self {
-        Self { repo, logs }
+    pub fn new(repo: PrinterRepository) -> Self {
+        Self { repo }
     }
 
     pub async fn list(&self) -> Vec<PrinterDto> {
@@ -54,21 +52,6 @@ impl PrinterServiceImpl {
         });
 
         rx
-    }
-
-    pub async fn write_chunk(&self, printer_id: &str, data: Vec<u8>) -> Result<Vec<u8>, String> {
-        let printer = self
-            .repo
-            .get(printer_id)
-            .await
-            .ok_or_else(|| "printer not found".to_string())?;
-        self.repo.write_and_read(printer, data).await
-    }
-
-    pub async fn record_log(&self, printer_id: &str, client_name: &str, bytes_count: u64, status: &str) {
-        self.logs
-            .record(printer_id, client_name, bytes_count, status)
-            .await;
     }
 
     pub fn list_pdf_outputs(&self) -> Vec<crate::app::infra::device::spool::PdfFileEntry> {

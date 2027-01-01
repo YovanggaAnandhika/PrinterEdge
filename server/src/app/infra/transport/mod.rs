@@ -11,6 +11,9 @@ pub mod pb {
     pub mod admin {
         tonic::include_proto!("printedge.admin");
     }
+    pub mod jobs {
+        tonic::include_proto!("printedge.jobs");
+    }
     pub mod logs {
         tonic::include_proto!("printedge.logs");
     }
@@ -20,6 +23,8 @@ use crate::app::services::admin::endpoints::AdminGrpc;
 use crate::app::services::admin::services::AdminServiceImpl;
 use crate::app::services::auth::endpoints::AuthGrpc;
 use crate::app::services::auth::services::AuthServiceImpl;
+use crate::app::services::jobs::endpoints::JobGrpc;
+use crate::app::services::jobs::services::JobServiceImpl;
 use crate::app::services::logs::endpoints::LogGrpc;
 use crate::app::services::logs::services::LogServiceImpl;
 use crate::app::services::printer::endpoints::PrinterGrpc;
@@ -28,6 +33,7 @@ use crate::app::services::usb::endpoints::UsbGrpc;
 use crate::app::services::usb::services::UsbServiceImpl;
 use pb::admin::admin_service_server::AdminServiceServer;
 use pb::auth::auth_service_server::AuthServiceServer;
+use pb::jobs::job_service_server::JobServiceServer;
 use pb::logs::log_service_server::LogServiceServer;
 use pb::printer::printer_service_server::PrinterServiceServer;
 use pb::usb::usb_service_server::UsbServiceServer;
@@ -42,6 +48,7 @@ pub async fn serve(
     usb: UsbServiceImpl,
     admin: AdminServiceImpl,
     logs: LogServiceImpl,
+    jobs: JobServiceImpl,
 ) -> Result<(), tonic::transport::Error> {
     info!("Transport RPC server listening on {}", addr);
     Server::builder()
@@ -49,6 +56,7 @@ pub async fn serve(
         .add_service(PrinterServiceServer::new(PrinterGrpc {
             auth: auth.clone(),
             service: printer,
+            jobs: jobs.clone(),
         }))
         .add_service(UsbServiceServer::new(UsbGrpc {
             auth: auth.clone(),
@@ -57,6 +65,10 @@ pub async fn serve(
         .add_service(AdminServiceServer::new(AdminGrpc {
             auth: auth.clone(),
             service: admin,
+        }))
+        .add_service(JobServiceServer::new(JobGrpc {
+            auth: auth.clone(),
+            service: jobs,
         }))
         .add_service(LogServiceServer::new(LogGrpc {
             auth,

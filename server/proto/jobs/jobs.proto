@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package printedge.jobs;
+
+import "jobs/message.proto";
+
+service JobService {
+  rpc ListJobs (ListJobsRequest) returns (ListJobsResponse);
+  rpc WatchJobs (WatchJobsRequest) returns (stream JobEvent);
+  rpc CancelJob (JobActionRequest) returns (JobActionResponse);
+  rpc RetryJob (JobActionRequest) returns (JobActionResponse);
+  rpc ClearCompleted (ClearCompletedRequest) returns (JobActionResponse);
+}
