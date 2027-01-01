@@ -30,6 +30,7 @@ TrayWindow::TrayWindow(QWidget* parent)
       scanner_(new printedge::core::scan::Scanner(this)),
       authService_(new printedge::services::auth::AuthService(&channel_, this)),
       printerService_(new printedge::services::printer::PrinterService(&channel_, this)),
+      jobService_(new printedge::services::jobs::JobService(&channel_, this)),
       logService_(new printedge::services::logs::LogService(&channel_, this)),
       usbService_(new printedge::services::usb::UsbService(&channel_, this)),
       adminService_(new printedge::services::admin::AdminService(&channel_, this)),
@@ -191,8 +192,46 @@ TrayWindow::TrayWindow(QWidget* parent)
     connect(printersPage_, &pages::PrintersPage::testPrintRequested, this, &TrayWindow::onTestPrint);
 
     connect(printerDetailPage_, &pages::PrinterDetailPage::backRequested, this, [this]() {
+        jobService_->stopWatch();
         sidebar_->setActiveNav(0);
         switchPage(0);
+    });
+    connect(jobService_, &printedge::services::jobs::JobService::jobUpdated, this, [this](const printedge::services::jobs::PrintJobItem& job) {
+        if (stack_->currentIndex() == 4 && printerDetailPage_->currentPrinterId() == job.printerId) {
+            printerDetailPage_->upsertJob(job);
+        }
+    });
+    connect(printerDetailPage_, &pages::PrinterDetailPage::retryJobRequested, this, [this](qint64 jobId) {
+        std::thread([this, jobId]() {
+            QString msg;
+            const bool ok = jobService_->retry(jobId, msg);
+            QMetaObject::invokeMethod(this, [this, ok, msg]() {
+                showBanner(msg, !ok);
+            }, Qt::QueuedConnection);
+        }).detach();
+    });
+    connect(printerDetailPage_, &pages::PrinterDetailPage::cancelJobRequested, this, [this](qint64 jobId) {
+        std::thread([this, jobId]() {
+            QString msg;
+            const bool ok = jobService_->cancel(jobId, msg);
+            QMetaObject::invokeMethod(this, [this, ok, msg]() {
+                showBanner(msg, !ok);
+            }, Qt::QueuedConnection);
+        }).detach();
+    });
+    connect(printerDetailPage_, &pages::PrinterDetailPage::clearCompletedJobsRequested, this, [this](const QString& printerId) {
+        std::thread([this, printerId]() {
+            QString msg;
+            const bool ok = jobService_->clearCompleted(printerId, msg);
+            QString listErr;
+            const auto jobs = jobService_->list(printerId, listErr);
+            QMetaObject::invokeMethod(this, [this, printerId, ok, msg, jobs]() {
+                showBanner(msg, !ok);
+                if (printerDetailPage_->currentPrinterId() == printerId) {
+                    printerDetailPage_->setJobs(jobs);
+                }
+            }, Qt::QueuedConnection);
+        }).detach();
     });
     connect(printerDetailPage_, &pages::PrinterDetailPage::attachUsbRequested, this, &TrayWindow::onAttachUsb);
     connect(printerDetailPage_, &pages::PrinterDetailPage::detachUsbRequested, this, &TrayWindow::onDetachUsb);
@@ -295,20 +334,24 @@ void TrayWindow::openPrinterDetail(const printedge::services::printer::PrinterIt
     printerDetailPage_->setPrinter(item);
     printerDetailPage_->setInstalled(installedPrinters_.contains(item.id));
     stack_->setCurrentIndex(4);
+    jobService_->startWatch(item.id);
 
     const QString printerId = item.id;
     std::thread([this, printerId]() {
         printedge::services::printer::HardwareStatusItem st;
         QString hwErr;
         const bool hwOk = printerService_->getHardwareStatus(printerId, st, hwErr);
+        QString jobErr;
+        const auto jobs = jobService_->list(printerId, jobErr);
         QVector<printedge::services::printer::PdfOutputItem> pdfs;
         if (printerId == QStringLiteral("virtual:pdf:001")) {
             QString pdfErr;
             printerService_->listPdfOutputs(pdfs, pdfErr);
         }
-        QMetaObject::invokeMethod(this, [this, printerId, hwOk, st, pdfs]() {
+        QMetaObject::invokeMethod(this, [this, printerId, hwOk, st, jobs, pdfs]() {
             if (printerDetailPage_->currentPrinterId() != printerId) return;
             if (hwOk) printerDetailPage_->setHardwareStatus(st);
+            printerDetailPage_->setJobs(jobs);
             if (printerId == QStringLiteral("virtual:pdf:001")) {
                 printerDetailPage_->setPdfOutputs(pdfs);
             }

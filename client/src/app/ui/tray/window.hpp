@@ -12,6 +12,7 @@
 #include "app/infra/transport/channel.hpp"
 #include "app/services/admin/services.hpp"
 #include "app/services/auth/services.hpp"
+#include "app/services/jobs/services.hpp"
 #include "app/services/logs/services.hpp"
 #include "app/services/printer/services.hpp"
 #include "app/services/usb/services.hpp"
@@ -62,6 +63,7 @@ private:
     printedge::core::scan::Scanner* scanner_ = nullptr;
     printedge::services::auth::AuthService* authService_ = nullptr;
     printedge::services::printer::PrinterService* printerService_ = nullptr;
+    printedge::services::jobs::JobService* jobService_ = nullptr;
     printedge::services::logs::LogService* logService_ = nullptr;
     printedge::services::usb::UsbService* usbService_ = nullptr;
     printedge::services::admin::AdminService* adminService_ = nullptr;
