@@ -20,6 +20,7 @@ public:
                    const QString& printerId,
                    quint16 localPort,
                    QString& errorOut);
+    void stopPort(quint16 localPort);
     void stopAll();
 
     static bool sendTestPrint(core::grpcclient::GrpcChannel* channel,

@@ -50,6 +50,12 @@ bool PrinterService::registerNetworkPrinter(const PrinterItem& item, QString& er
 }
 
 bool PrinterService::unregisterNetworkPrinter(const PrinterItem& item, QString& errorOut) {
+    const quint16 port = static_cast<quint16>(item.rawPort);
+    if (QThread::currentThread() == spool_.thread()) {
+        spool_.stopPort(port);
+    } else {
+        QMetaObject::invokeMethod(&spool_, [this, port]() { spool_.stopPort(port); }, Qt::BlockingQueuedConnection);
+    }
     const QString name = item.alias.isEmpty() ? item.product : item.alias;
     return core::link::OsPrinter::unregisterNetworkPrinter(name, errorOut);
 }

@@ -4,6 +4,13 @@
 #include <QMetaObject>
 #include <thread>
 
+#ifndef Q_OS_WIN
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+
 namespace printedge::core::link {
 
 SpoolBridge::SpoolBridge(QObject* parent) : QObject(parent) {}
@@ -22,7 +29,30 @@ bool SpoolBridge::startPort(core::grpcclient::GrpcChannel* channel,
     }
 
     auto* server = new QTcpServer(this);
-    if (!server->listen(QHostAddress::LocalHost, localPort)) {
+    bool listening = server->listen(QHostAddress::LocalHost, localPort);
+#ifndef Q_OS_WIN
+    if (!listening && server->serverError() == QAbstractSocket::AddressInUseError) {
+        const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (fd >= 0) {
+            const int yes = 1;
+            ::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+#ifdef SO_REUSEPORT
+            ::setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &yes, sizeof(yes));
+#endif
+            sockaddr_in addr{};
+            addr.sin_family = AF_INET;
+            addr.sin_port = htons(localPort);
+            addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            if (::bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0 && ::listen(fd, 16) == 0) {
+                listening = server->setSocketDescriptor(fd);
+            }
+            if (!listening) {
+                ::close(fd);
+            }
+        }
+    }
+#endif
+    if (!listening) {
         errorOut = QStringLiteral("Gagal membuka port lokal %1: %2").arg(localPort).arg(server->errorString());
         server->deleteLater();
         return false;
@@ -107,6 +137,13 @@ bool SpoolBridge::startPort(core::grpcclient::GrpcChannel* channel,
 
     servers_.insert(localPort, server);
     return true;
+}
+
+void SpoolBridge::stopPort(quint16 localPort) {
+    if (auto* srv = servers_.take(localPort)) {
+        srv->close();
+        srv->deleteLater();
+    }
 }
 
 void SpoolBridge::stopAll() {
