@@ -46,7 +46,8 @@ bool PrinterService::registerNetworkPrinter(const PrinterItem& item, QString& er
         return false;
     }
     const QString name = item.alias.isEmpty() ? item.product : item.alias;
-    return core::link::OsPrinter::registerNetworkPrinter(name, QStringLiteral("127.0.0.1"), port, errorOut);
+    const bool isVirtualPdf = (item.id == QStringLiteral("virtual:pdf:001"));
+    return core::link::OsPrinter::registerNetworkPrinter(name, QStringLiteral("127.0.0.1"), port, isVirtualPdf, errorOut);
 }
 
 bool PrinterService::unregisterNetworkPrinter(const PrinterItem& item, QString& errorOut) {
