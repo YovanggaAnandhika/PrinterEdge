@@ -95,6 +95,31 @@ PrinterDetailPage::PrinterDetailPage(QWidget* parent) : QWidget(parent) {
     actionsGrid_->setSpacing(0);
     body->addWidget(actionsContainer);
 
+    auto* jobsHead = new QFrame(scrollContent);
+    jobsHead->setStyleSheet(QStringLiteral(
+        "QFrame { background-color: #F5F5F0; border: none; border-bottom: 2px solid #0F172A; }"));
+    auto* jobsHeadLay = new QHBoxLayout(jobsHead);
+    jobsHeadLay->setContentsMargins(28, 8, 28, 8);
+    auto* jobsTitle = new QLabel(QStringLiteral("ANTRIAN & RIWAYAT JOB"), jobsHead);
+    jobsTitle->setStyleSheet(QStringLiteral(
+        "background: transparent; border: none; font-size: 11px; font-weight: 800; color: #0F172A; letter-spacing: 0.8px;"));
+    auto* clearJobsBtn = new QPushButton(QStringLiteral("Bersihkan Selesai"), jobsHead);
+    clearJobsBtn->setObjectName(QStringLiteral("SecondaryBtn"));
+    clearJobsBtn->setCursor(Qt::PointingHandCursor);
+    connect(clearJobsBtn, &QPushButton::clicked, this, [this]() {
+        if (!printer_.id.isEmpty()) emit clearCompletedJobsRequested(printer_.id);
+    });
+    jobsHeadLay->addWidget(jobsTitle);
+    jobsHeadLay->addStretch();
+    jobsHeadLay->addWidget(clearJobsBtn);
+    body->addWidget(jobsHead);
+
+    auto* jobsWrap = new QWidget(scrollContent);
+    jobsLayout_ = new QVBoxLayout(jobsWrap);
+    jobsLayout_->setContentsMargins(0, 0, 0, 0);
+    jobsLayout_->setSpacing(0);
+    body->addWidget(jobsWrap);
+
     pdfSection_ = new QWidget(scrollContent);
     auto* pdfSecLay = new QVBoxLayout(pdfSection_);
     pdfSecLay->setContentsMargins(0, 0, 0, 0);
@@ -151,6 +176,25 @@ void PrinterDetailPage::setPdfOutputs(const QVector<printedge::services::printer
     rebuildContent();
 }
 
+void PrinterDetailPage::setJobs(const QVector<printedge::services::jobs::PrintJobItem>& jobs) {
+    jobs_ = jobs;
+    rebuildJobs();
+}
+
+void PrinterDetailPage::upsertJob(const printedge::services::jobs::PrintJobItem& job) {
+    if (job.printerId != printer_.id) return;
+    for (int i = 0; i < jobs_.size(); ++i) {
+        if (jobs_[i].id == job.id) {
+            jobs_[i] = job;
+            rebuildJobs();
+            return;
+        }
+    }
+    jobs_.prepend(job);
+    if (jobs_.size() > 30) jobs_.resize(30);
+    rebuildJobs();
+}
+
 void PrinterDetailPage::setFeedback(const QString& message, bool isError) {
     feedbackLabel_->setStyleSheet(isError
         ? QStringLiteral("color: #DC2626; font-size: 12px; background: #FFFFFF; border-top: 1px solid #E2E8F0;")
@@ -186,6 +230,10 @@ void PrinterDetailPage::rebuildContent() {
     }
 
     struct MetaEntry { QString key; QString val; };
+    const QString protoText = printer_.protocols.isEmpty()
+        ? QStringLiteral("RAW")
+        : printer_.protocols.join(QStringLiteral(" · "));
+
     const QVector<MetaEntry> entries = {
         {QStringLiteral("ID PERANGKAT"), printer_.id},
         {QStringLiteral("MANUFAKTUR"), printer_.manufacturer},
@@ -193,6 +241,9 @@ void PrinterDetailPage::rebuildContent() {
         {QStringLiteral("BUS / PORT"), printer_.busId},
         {QStringLiteral("MODE KONEKSI"), modeText},
         {QStringLiteral("STATUS HARDWARE"), hardwareSummary_},
+        {QStringLiteral("PROTOKOL DIDUKUNG"), protoText},
+        {QStringLiteral("IEEE 1284 ID"), printer_.ieee1284Id.isEmpty() ? QStringLiteral("-") : printer_.ieee1284Id},
+        {QStringLiteral("RAW PORT"), QString::number(printer_.rawPort)},
     };
 
     const int metaCols = 3;
@@ -375,6 +426,82 @@ void PrinterDetailPage::rebuildContent() {
                 pdfLayout_->addWidget(rowFrame);
             }
         }
+    }
+    rebuildJobs();
+}
+
+void PrinterDetailPage::rebuildJobs() {
+    while (jobsLayout_->count() > 0) {
+        QLayoutItem* item = jobsLayout_->takeAt(0);
+        if (item->widget()) item->widget()->deleteLater();
+        delete item;
+    }
+
+    if (jobs_.isEmpty()) {
+        auto* emptyRow = new QFrame(this);
+        emptyRow->setStyleSheet(QStringLiteral("background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0;"));
+        auto* lay = new QHBoxLayout(emptyRow);
+        lay->setContentsMargins(28, 16, 28, 16);
+        auto* lbl = new QLabel(QStringLiteral("Belum ada antrian atau riwayat cetak untuk printer ini."), emptyRow);
+        lbl->setObjectName(QStringLiteral("CardMeta"));
+        lay->addWidget(lbl);
+        jobsLayout_->addWidget(emptyRow);
+        return;
+    }
+
+    for (const auto& j : jobs_) {
+        auto* rowFrame = new QFrame(this);
+        rowFrame->setObjectName(QStringLiteral("JobRow"));
+        rowFrame->setStyleSheet(QStringLiteral(
+            "QFrame#JobRow { background-color: #FFFFFF; border: none; border-bottom: 1px solid #E2E8F0; }"
+            "QFrame#JobRow:hover { background-color: #F8FAFC; }"));
+        auto* row = new QHBoxLayout(rowFrame);
+        row->setContentsMargins(28, 12, 28, 12);
+        row->setSpacing(12);
+
+        auto* infoCol = new QVBoxLayout();
+        infoCol->setSpacing(2);
+        auto* tLbl = new QLabel(QStringLiteral("#%1 · %2").arg(j.id).arg(j.title), rowFrame);
+        tLbl->setObjectName(QStringLiteral("CardTitle"));
+        QString sub = QStringLiteral("%1 · %2").arg(j.clientName, j.format);
+        if (!j.errorMessage.isEmpty()) sub += QStringLiteral(" · ") + j.errorMessage;
+        auto* sLbl = new QLabel(sub, rowFrame);
+        sLbl->setObjectName(QStringLiteral("CardMeta"));
+        infoCol->addWidget(tLbl);
+        infoCol->addWidget(sLbl);
+
+        auto* stLbl = new QLabel(j.status.toUpper(), rowFrame);
+        const QString stColor = (j.status == QStringLiteral("completed"))
+            ? QStringLiteral("#047857")
+            : (j.status == QStringLiteral("failed") || j.status == QStringLiteral("cancelled"))
+                ? QStringLiteral("#DC2626")
+                : QStringLiteral("#0F172A");
+        stLbl->setStyleSheet(QStringLiteral(
+            "background: transparent; border: none; font-size: 11px; font-weight: 800; color: %1;")
+            .arg(stColor));
+
+        row->addLayout(infoCol, 1);
+        row->addWidget(stLbl);
+
+        if (j.status == QStringLiteral("queued") || j.status == QStringLiteral("printing")) {
+            auto* cancelBtn = new QPushButton(QStringLiteral("Batalkan"), rowFrame);
+            cancelBtn->setObjectName(QStringLiteral("SecondaryBtn"));
+            cancelBtn->setCursor(Qt::PointingHandCursor);
+            connect(cancelBtn, &QPushButton::clicked, this, [this, id = j.id]() {
+                emit cancelJobRequested(id);
+            });
+            row->addWidget(cancelBtn);
+        } else {
+            auto* retryBtn = new QPushButton(QStringLiteral("Cetak Ulang"), rowFrame);
+            retryBtn->setObjectName(QStringLiteral("SecondaryBtn"));
+            retryBtn->setCursor(Qt::PointingHandCursor);
+            connect(retryBtn, &QPushButton::clicked, this, [this, id = j.id]() {
+                emit retryJobRequested(id);
+            });
+            row->addWidget(retryBtn);
+        }
+
+        jobsLayout_->addWidget(rowFrame);
     }
 }
 

@@ -14,6 +14,7 @@ void GrpcChannel::connectTo(const QString& host, quint16 port) {
     printerStub_ = printedge::printer::PrinterService::NewStub(channel_);
     usbStub_ = printedge::usb::UsbService::NewStub(channel_);
     adminStub_ = printedge::admin::AdminService::NewStub(channel_);
+    jobStub_ = printedge::jobs::JobService::NewStub(channel_);
     logStub_ = printedge::logs::LogService::NewStub(channel_);
 }
 

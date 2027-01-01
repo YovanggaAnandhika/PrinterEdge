@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 namespace printedge::services::printer {
 
@@ -17,6 +18,8 @@ struct PrinterItem {
     bool locked = false;
     QString lockedBy;
     quint32 rawPort = 9100;
+    QString ieee1284Id;
+    QStringList protocols;
 };
 
 struct PdfOutputItem {

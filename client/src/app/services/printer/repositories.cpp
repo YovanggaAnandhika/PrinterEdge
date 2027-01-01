@@ -133,6 +133,10 @@ PrinterItem PrinterRepository::fromProto(const printedge::printer::PrinterInfo& 
     item.locked = p.locked();
     item.lockedBy = QString::fromStdString(p.locked_by());
     item.rawPort = p.raw_port();
+    item.ieee1284Id = QString::fromStdString(p.ieee1284_id());
+    for (const auto& proto : p.protocols()) {
+        item.protocols.append(QString::fromStdString(proto));
+    }
     return item;
 }
 
